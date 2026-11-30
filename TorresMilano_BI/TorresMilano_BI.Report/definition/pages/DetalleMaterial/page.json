@@ -8,6 +8,7 @@
   "pageBinding": {
     "name": "dt_detalle_material",
     "type": "Drillthrough",
+    "acceptsFilterContext": "None",
     "parameters": [
       {
         "name": "dt_param_material",

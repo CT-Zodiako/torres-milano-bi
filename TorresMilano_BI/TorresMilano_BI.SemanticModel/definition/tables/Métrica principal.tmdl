@@ -45,8 +45,7 @@ table 'Métrica principal'
 		source =
 				{
 				    ("Costo ($)", NAMEOF('Medidas'[Costo Bajas]), 0),
-				    ("Cantidad (unidades de cada material)", NAMEOF('Medidas'[Cantidad Bajas]), 1),
-				    ("Toneladas (peso de las bajas, incl. pérdidas y robos)", NAMEOF('Medidas'[Toneladas Bajas (incl. pérdidas y robos)]), 2)
+				    ("Toneladas (peso de las bajas, incl. pérdidas y robos)", NAMEOF('Medidas'[Toneladas Bajas (incl. pérdidas y robos)]), 1)
 				}
 
 	annotation PBI_Id = 0ecca272693751b6bd8323ef629fc244

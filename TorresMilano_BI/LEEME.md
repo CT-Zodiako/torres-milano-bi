@@ -27,7 +27,7 @@ colores de la Unimayor.
 
    | Parámetro | Valor por defecto | Cuándo cambiarlo |
    |---|---|---|
-   | `Servidor` | `localhost` | Si Desktop no conecta, pruebe `127.0.0.1` (Docker publica solo en IPv4). |
+   | `Servidor` | `127.0.0.1` | Docker publica el puerto solo en IPv4; `localhost` puede resolver a `::1` y no conectar. Cámbielo solo si PostgreSQL está en otro equipo. |
    | `Puerto` | `5433` | `5432` si levantó Docker con `TM_PG_PUERTO=5432` (lista de valores: 5433, 5432). |
    | `BaseDatos` | `torres_milano` | No cambia. |
 
@@ -96,17 +96,23 @@ colores de la Unimayor.
 
 **Elementos dinámicos**
 
-- **Parámetro de campos «Métrica»** (páginas 3 y 4): cambia la métrica de los gráficos de bajas entre *Costo ($)*,
-  *Cantidad (unidades de cada material)* y *Toneladas (peso de las bajas, incl. pérdidas y robos)*. Arranca en Costo.
+- **Parámetro de campos «Métrica»** (páginas 3 y 4): cambia la métrica de los gráficos de bajas entre *Costo ($)* y
+  *Toneladas (peso de las bajas, incl. pérdidas y robos)*. Arranca en Costo. No ofrece cantidades: sumar unidades de
+  materiales distintos (bultos, metros, kilos…) no tiene sentido; las cantidades de un solo material están en la
+  página *Detalle de material*.
 - **Parámetro Top N** (páginas 2 y 4): 5 a 30; controla el ranking de proveedores por índice de mal estado y la tabla
   de materiales con mayor costo de bajas. Sin selección vale 10.
 - **Títulos dinámicos**: la línea «Selección» de cada página y los títulos de los gráficos de métrica, Pareto, Top N
   y detalle cambian con los filtros.
 - **Segmentaciones sincronizadas**: Año, Etapa, Torre, Categoría, Métrica y Top N se sincronizan entre las páginas
   donde aparecen; Proveedor solo en la página 2 (es la única con hechos que tienen proveedor y que no mezclan
-  bajas, que no tienen proveedor).
+  bajas, que no tienen proveedor). Esa segmentación oculta el miembro -1 «No aplica» con un filtro de nivel de
+  visual (`sk_proveedor` ≠ -1): solo lo usan los residuos que vienen de bajas.
 - **Obtener detalles**: clic derecho sobre un material (páginas 2, 4 y 6) > *Obtener detalles* > *Detalle de material*;
-  el botón «Atrás» vuelve a la página de origen.
+  el botón «Atrás» vuelve a la página de origen. La página **solo recibe el filtro del material**
+  (`acceptsFilterContext = None`, equivalente a desactivar *Mantener todos los filtros*): si se llevara, por ejemplo,
+  la segmentación de proveedor, filtraría recepción y mal estado pero no salidas ni bajas, y las tarjetas del
+  detalle quedarían incoherentes entre sí.
 - **Información sobre herramientas**: los gráficos de causas, categorías, motivos y torres muestran la página
   «Tooltip bajas» (costo, registros, promedio mensual y RCD de bajas del elemento).
 - No se incluyeron **marcadores**: su formato PBIR no se pudo validar sin Desktop.
@@ -169,7 +175,7 @@ Con los filtros vacíos. Reproducidos con SQL sobre PostgreSQL (`extras/consulta
 | Meses con Registro | 32 |
 | Promedio Mensual Bajas 2021 · 2022 · 2023 · 2024 | $ 16,0 M · $ 28,0 M · $ 31,3 M · $ 67,4 M |
 | Var. Promedio Mensual Bajas 2022 · 2023 · 2024 | +75,5 % · +11,6 % · +115,5 % |
-| Veces vs Primer Año (2024) | 4,2 × |
+| Veces vs Primer Año (2024; el primer año con bajas es 2021) | 4,2 × |
 | Promedio Mensual Mal Estado 2021 · 2022 · 2023 · 2024 | $ 91,5 M · $ 103,2 M · $ 94,2 M · $ 404,3 M |
 | Promedio Mensual Toneladas RCD | 23,2 t |
 | Valor Saldo al Cierre (corte oct 2024) | $ 1.994.058.150 |
@@ -189,11 +195,33 @@ Con los filtros vacíos. Reproducidos con SQL sobre PostgreSQL (`extras/consulta
 | `extras/medidas_DAX.txt` | Las 84 medidas con carpeta, descripción y fórmula (para copiar una a una) |
 | `extras/medidas_vista_TMDL.tmdl` | Script para la vista TMDL: crea `Medidas`, `Top N` y `Métrica principal` |
 | `extras/consultas_equivalentes_medidas.sql` | SQL que reproduce los valores de la sección 5 |
+| `extras/pruebas/` | Pruebas de regresión (ver abajo) |
 | `extras/TemaUnimayor.json` | Tema de colores |
+
+**Pruebas de regresión.** Desde la carpeta del proyecto (`Trabajo final/`); cada una termina con código distinto de 0
+si algo falla.
+
+```bash
+# 1. Informe ↔ modelo: referencias, queryRef, DAX (paréntesis y funciones), roles de los visuales y reglas de la
+#    revisión (obtener detalles solo con el material, parámetro de campos sin cantidades, etiquetas con año fijo,
+#    proveedor sin «No aplica», Servidor = 127.0.0.1). Solo Python 3, sin base de datos.
+python3 -I TorresMilano_BI/extras/pruebas/verificar_referencias.py
+
+# 2. Modelo ↔ PostgreSQL: las 31 relaciones son las llaves foráneas de dw y cada columna existe con un tipo
+#    compatible. Usa el psql del contenedor torres_milano_postgres, o TM_PSQL="psql -h 127.0.0.1 -p 5433 -U torres
+#    -d torres_milano", o un psql local con las variables PGHOST, PGPORT, PGUSER, PGPASSWORD y PGDATABASE.
+python3 -I TorresMilano_BI/extras/pruebas/verificar_fk_columnas.py
+
+# 3. Valores: toneladas (601,5 / 134,6 / 466,9 / 274,2 t), meses por año (6 / 8 / 12 / 6), promedio mensual 2024
+#    ($ 67,4 M, 4,2 ×), cifras D4 y conciliación (1.271 / 1.271 controles conformes, suma de diferencias 0).
+cd postgres
+docker compose exec -T postgres psql -U torres -d torres_milano \
+    -f /proyecto/TorresMilano_BI/extras/pruebas/verificacion_valores.sql
+```
 
 ## 7. Plan B: si el .pbip no abre
 
-1. Informe en blanco > **Obtener datos > Base de datos PostgreSQL**: servidor `localhost:5433` (o `127.0.0.1:5433`),
+1. Informe en blanco > **Obtener datos > Base de datos PostgreSQL**: servidor `127.0.0.1:5433`,
    base `torres_milano`, modo **Importar**; credenciales de base de datos `torres` / `torres`.
 2. Seleccione las 14 tablas de `dw` y `stg.control_etl` y `stg.bitacora_calidad`. En Transformar datos, renombre
    cada consulta quitando el prefijo del esquema (por ejemplo `dw fact_baja` → `fact_baja`) y cargue.
@@ -216,8 +244,14 @@ Con los filtros vacíos. Reproducidos con SQL sobre PostgreSQL (`extras/consulta
 - **Formato de visuales**: el esquema PBIR no valida el contenido de `objects` (unidades de las tarjetas, etiquetas,
   título dinámico, información sobre herramientas, botón «Atrás», selección por defecto de la segmentación).
 - **Página de obtener detalles y de información sobre herramientas**: `pageBinding` y filtros validan contra el
-  esquema; falta confirmar su comportamiento en Desktop.
-- **Conexión**: el conector PostgreSQL de Desktop y su aviso de cifrado (paso 5 de la sección 1).
+  esquema; falta confirmar su comportamiento en Desktop. En particular, que *Detalle de material* abra con
+  *Mantener todos los filtros* desactivado (`acceptsFilterContext = None`) y por tanto solo con el filtro del
+  material; si no fuera así, desactívelo en el panel *Obtener detalles* de esa página.
+- **Segmentación de proveedor**: el filtro de nivel de visual que oculta «No aplica» valida contra el esquema de
+  filtros; falta verlo en Desktop.
+- **Conexión**: el conector PostgreSQL de Desktop y su aviso de cifrado (paso 5 de la sección 1). El servidor por
+  defecto es `127.0.0.1` y no `localhost` porque Docker publica el puerto solo en IPv4; se comprobó que el puerto
+  `127.0.0.1:5433` acepta conexiones y que `::1:5433` las rechaza, pero no desde Power BI Desktop.
 
 ## 9. Especificación de las páginas
 
@@ -245,7 +279,7 @@ Con los filtros vacíos. Reproducidos con SQL sobre PostgreSQL (`extras/consulta
 - **Tarjeta** → Campos: [Subtítulo Abastecimiento] «Selección»
 - **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha[anio] «Año» (sincronizada «Año»)
 - **Segmentación (lista desplegable)** «Etapa constructiva» → Campos: dim_ubicacion[etapa_constructiva] «Etapa constructiva» (sincronizada «Etapa»)
-- **Segmentación (lista desplegable)** «Proveedor» → Campos: dim_proveedor[nombre_proveedor] «Proveedor» (sincronizada «Proveedor»)
+- **Segmentación (lista desplegable)** «Proveedor» → Campos: dim_proveedor[nombre_proveedor] «Proveedor» (sincronizada «Proveedor»; filtro del visual: sin el miembro -1 «No aplica»)
 - **Segmentación (lista desplegable)** «Categoría de material» → Campos: dim_material[categoria] «Categoría de material» (sincronizada «Categoría»)
 - **Segmentación (lista desplegable)** «Top N» → Campos: Top N[Top N] (sincronizada «TopN»)
 - **Tarjeta** → Campos: [Valor Recibido] «Valor recibido»
@@ -304,7 +338,7 @@ Con los filtros vacíos. Reproducidos con SQL sobre PostgreSQL (`extras/consulta
 - **Columnas agrupadas** «Promedio mensual de bajas por año» → Eje: dim_fecha[anio] «Año» · Valores: [Promedio Mensual Bajas] «Promedio mensual de bajas»
 - **Columnas agrupadas** «Promedio mensual del valor recibido en mal estado por año» → Eje: dim_fecha[anio] «Año» · Valores: [Promedio Mensual Mal Estado] «Promedio mensual en mal estado»
 - **Líneas** «Costo de bajas por mes (solo meses con registro)» → Eje: dim_fecha[anio_mes] «Mes» · Valores: [Costo Bajas] «Costo de bajas»
-- **Tabla** «Promedio mensual de bajas: variación comparable» → Campos: dim_fecha[anio] «Año», [Meses con Registro] «Meses», [Promedio Mensual Bajas] «Promedio mensual», [Var. Promedio Mensual Bajas] «Var. vs año anterior», [Veces vs Primer Año (Promedio Mensual Bajas)] «Veces vs 2021», [Var. Promedio Mensual Mal Estado] «Var. mal estado»
+- **Tabla** «Promedio mensual de bajas: variación comparable» → Campos: dim_fecha[anio] «Año», [Meses con Registro] «Meses», [Promedio Mensual Bajas] «Promedio mensual», [Var. Promedio Mensual Bajas] «Var. vs año anterior», [Veces vs Primer Año (Promedio Mensual Bajas)] «Veces vs primer año», [Var. Promedio Mensual Mal Estado] «Var. mal estado»
 
 ### 6. Inventario
 
@@ -362,7 +396,7 @@ Con los filtros vacíos. Reproducidos con SQL sobre PostgreSQL (`extras/consulta
 - **Tarjeta de varias filas** «Movimientos por proceso» → Campos: [Líneas de Recepción] «Recepción (entradas)», [Líneas de Salida] «Consumo en obra (salidas)», [Registros Bajas] «Bajas», [Registros Mal Estado] «Mal estado»
 - **Tabla** «Bitácora de reglas de calidad del ETL» → Campos: bitacora_calidad[codigo] «Regla», bitacora_calidad[hoja] «Hoja», bitacora_calidad[tipo] «Tratamiento», [Registros Afectados (bitácora)] «Registros»
 
-### Detalle de material · página de obtener detalles (campo: dim_material[nombre_material]), oculta
+### Detalle de material · página de obtener detalles (campo: dim_material[nombre_material]; solo recibe el filtro del material), oculta
 
 - **Botón «Atrás»** → 
 - **Tarjeta** → Campos: [Título Detalle Material] «Material»

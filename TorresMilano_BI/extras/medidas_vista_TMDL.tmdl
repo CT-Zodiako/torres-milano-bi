@@ -481,7 +481,7 @@ createOrReplace
 			displayFolder: Comparativos
 			lineageTag: 5d77f5e0-1c5d-519b-96ae-323edaf00013
 
-		/// Promedio mensual de bajas / promedio mensual del primer año con bajas (2021).
+		/// Promedio mensual de bajas / promedio mensual del primer año con bajas dentro de los filtros (sin filtros: 2021).
 		measure 'Veces vs Primer Año (Promedio Mensual Bajas)' =
 				VAR primerAnio = INT(CALCULATE(MIN(fact_baja[sk_fecha]), REMOVEFILTERS(dim_fecha)) / 10000)
 				VAR base = CALCULATE([Promedio Mensual Bajas], REMOVEFILTERS(dim_fecha), dim_fecha[anio] = primerAnio)
@@ -710,8 +710,7 @@ createOrReplace
 			source =
 					{
 					    ("Costo ($)", NAMEOF('Medidas'[Costo Bajas]), 0),
-					    ("Cantidad (unidades de cada material)", NAMEOF('Medidas'[Cantidad Bajas]), 1),
-					    ("Toneladas (peso de las bajas, incl. pérdidas y robos)", NAMEOF('Medidas'[Toneladas Bajas (incl. pérdidas y robos)]), 2)
+					    ("Toneladas (peso de las bajas, incl. pérdidas y robos)", NAMEOF('Medidas'[Toneladas Bajas (incl. pérdidas y robos)]), 1)
 					}
 
 		annotation PBI_Id = 0ecca272693751b6bd8323ef629fc244

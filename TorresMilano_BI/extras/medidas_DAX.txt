@@ -288,7 +288,7 @@ Promedio Mensual Bajas AA =
 Var. Promedio Mensual Bajas =
     DIVIDE([Promedio Mensual Bajas] - [Promedio Mensual Bajas AA], [Promedio Mensual Bajas AA])
 
-// [Comparativos] Promedio mensual de bajas / promedio mensual del primer año con bajas (2021).
+// [Comparativos] Promedio mensual de bajas / promedio mensual del primer año con bajas dentro de los filtros (sin filtros: 2021).
 Veces vs Primer Año (Promedio Mensual Bajas) =
     VAR primerAnio = INT(CALCULATE(MIN(fact_baja[sk_fecha]), REMOVEFILTERS(dim_fecha)) / 10000)
     VAR base = CALCULATE([Promedio Mensual Bajas], REMOVEFILTERS(dim_fecha), dim_fecha[anio] = primerAnio)
@@ -390,6 +390,5 @@ Valor Top N =
 // Parámetro de campos 'Métrica principal' (tabla calculada):
 Métrica principal = {
     ("Costo ($)", NAMEOF('Medidas'[Costo Bajas]), 0),
-    ("Cantidad (unidades de cada material)", NAMEOF('Medidas'[Cantidad Bajas]), 1),
-    ("Toneladas (peso de las bajas, incl. pérdidas y robos)", NAMEOF('Medidas'[Toneladas Bajas (incl. pérdidas y robos)]), 2)
+    ("Toneladas (peso de las bajas, incl. pérdidas y robos)", NAMEOF('Medidas'[Toneladas Bajas (incl. pérdidas y robos)]), 1)
 }

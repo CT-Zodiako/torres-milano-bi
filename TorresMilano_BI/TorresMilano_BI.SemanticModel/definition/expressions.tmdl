@@ -1,5 +1,5 @@
-/// Servidor de PostgreSQL (Docker del proyecto: localhost o 127.0.0.1). Cámbielo en Transformar datos > Editar parámetros.
-expression Servidor = "localhost" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+/// Servidor de PostgreSQL. 127.0.0.1 porque Docker publica el puerto solo en IPv4 (localhost puede resolver a ::1). Cámbielo en Transformar datos > Editar parámetros.
+expression Servidor = "127.0.0.1" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
 	lineageTag: d03defcd-0d83-54ce-9238-0c1d5e2b06b9
 
 	annotation PBI_ResultType = Text

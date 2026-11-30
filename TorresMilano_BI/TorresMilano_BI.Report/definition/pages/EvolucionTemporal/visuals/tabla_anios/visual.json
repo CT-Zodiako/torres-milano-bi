@@ -87,8 +87,8 @@
                 }
               },
               "queryRef": "Medidas.Veces vs Primer Año (Promedio Mensual Bajas)",
-              "nativeQueryRef": "Veces vs 2021",
-              "displayName": "Veces vs 2021"
+              "nativeQueryRef": "Veces vs primer año",
+              "displayName": "Veces vs primer año"
             },
             {
               "field": {

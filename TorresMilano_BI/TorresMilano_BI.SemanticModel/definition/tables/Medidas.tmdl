@@ -479,7 +479,7 @@ table Medidas
 		displayFolder: Comparativos
 		lineageTag: 5d77f5e0-1c5d-519b-96ae-323edaf00013
 
-	/// Promedio mensual de bajas / promedio mensual del primer año con bajas (2021).
+	/// Promedio mensual de bajas / promedio mensual del primer año con bajas dentro de los filtros (sin filtros: 2021).
 	measure 'Veces vs Primer Año (Promedio Mensual Bajas)' =
 			VAR primerAnio = INT(CALCULATE(MIN(fact_baja[sk_fecha]), REMOVEFILTERS(dim_fecha)) / 10000)
 			VAR base = CALCULATE([Promedio Mensual Bajas], REMOVEFILTERS(dim_fecha), dim_fecha[anio] = primerAnio)
