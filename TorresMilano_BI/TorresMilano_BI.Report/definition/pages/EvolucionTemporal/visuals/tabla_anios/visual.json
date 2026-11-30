@@ -1,0 +1,154 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "tabla_anios",
+  "position": {
+    "x": 730,
+    "y": 398,
+    "z": 8000,
+    "height": 314,
+    "width": 530,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_fecha"
+                    }
+                  },
+                  "Property": "anio"
+                }
+              },
+              "queryRef": "dim_fecha.anio",
+              "nativeQueryRef": "Año",
+              "displayName": "Año"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Meses con Registro"
+                }
+              },
+              "queryRef": "Medidas.Meses con Registro",
+              "nativeQueryRef": "Meses",
+              "displayName": "Meses"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Promedio Mensual Bajas"
+                }
+              },
+              "queryRef": "Medidas.Promedio Mensual Bajas",
+              "nativeQueryRef": "Promedio mensual",
+              "displayName": "Promedio mensual"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Var. Promedio Mensual Bajas"
+                }
+              },
+              "queryRef": "Medidas.Var. Promedio Mensual Bajas",
+              "nativeQueryRef": "Var. vs año anterior",
+              "displayName": "Var. vs año anterior"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Veces vs Primer Año (Promedio Mensual Bajas)"
+                }
+              },
+              "queryRef": "Medidas.Veces vs Primer Año (Promedio Mensual Bajas)",
+              "nativeQueryRef": "Veces vs 2021",
+              "displayName": "Veces vs 2021"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Var. Promedio Mensual Mal Estado"
+                }
+              },
+              "queryRef": "Medidas.Var. Promedio Mensual Mal Estado",
+              "nativeQueryRef": "Var. mal estado",
+              "displayName": "Var. mal estado"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_fecha"
+                  }
+                },
+                "Property": "anio"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Promedio mensual de bajas: variación comparable'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

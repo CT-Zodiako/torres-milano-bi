@@ -1,0 +1,34 @@
+/// Estado con el que el almacén recibe una entrada (Bueno / Con observaciones). Propia del proceso de recepción.
+table dim_estado_recepcion
+	lineageTag: 6df75505-85c2-539f-acee-3b7a1587e96f
+
+	column sk_estado_recepcion
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8713aa18-2c6e-5028-8f5a-989faea28e62
+		summarizeBy: none
+		sourceColumn: sk_estado_recepcion
+
+		annotation SummarizationSetBy = User
+
+	column estado_recepcion
+		dataType: string
+		lineageTag: 0083aa58-489e-5cda-abea-8a35160d9782
+		summarizeBy: none
+		sourceColumn: estado_recepcion
+
+		annotation SummarizationSetBy = User
+
+	partition dim_estado_recepcion = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_dim_estado_recepcion = Origen{[Schema = "dw", Item = "dim_estado_recepcion"]}[Data]
+				in
+				    dw_dim_estado_recepcion
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

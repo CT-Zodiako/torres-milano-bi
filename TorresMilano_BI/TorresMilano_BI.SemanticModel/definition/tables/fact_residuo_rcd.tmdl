@@ -1,0 +1,131 @@
+/// Proceso Impacto ambiental (hechos consolidados de bajas y mal estado). Grano: una línea que genera residuo físico: bajas sin pérdidas ni robos + mal estado no recuperado. 927 filas. Toneladas RCD = suma(peso_kg) / 1000.
+table fact_residuo_rcd
+	lineageTag: 75514cef-2976-5f65-93a2-a1cb9672eff6
+
+	column sk_fecha
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5976cd49-be81-5c88-a47a-48f5a22cf0fd
+		summarizeBy: none
+		sourceColumn: sk_fecha
+
+		annotation SummarizationSetBy = User
+
+	column sk_material
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 800ac231-8bd7-59e2-ad51-dd5a2497370f
+		summarizeBy: none
+		sourceColumn: sk_material
+
+		annotation SummarizationSetBy = User
+
+	column sk_ubicacion
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1ba048a0-adc0-548d-b159-e0797966d0d9
+		summarizeBy: none
+		sourceColumn: sk_ubicacion
+
+		annotation SummarizationSetBy = User
+
+	/// Proveedor del material en mal estado; -1 (No aplica) en residuos que vienen de bajas.
+	column sk_proveedor
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 12d19b6f-51d6-573a-b0aa-76539476e01b
+		summarizeBy: none
+		sourceColumn: sk_proveedor
+
+		annotation SummarizationSetBy = User
+
+	/// Motivo de la baja o del mal estado; dim_causa.clase_causa indica el proceso de origen.
+	column sk_causa
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 11e682ff-b03a-5c66-bf8b-c68143f27b73
+		summarizeBy: none
+		sourceColumn: sk_causa
+
+		annotation SummarizationSetBy = User
+
+	/// Acción tomada con el material en mal estado; -1 (No aplica) en residuos que vienen de bajas.
+	column sk_accion_mal_estado
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bced0d19-b1f9-5a6d-b9e8-982483ed5668
+		summarizeBy: none
+		sourceColumn: sk_accion_mal_estado
+
+		annotation SummarizationSetBy = User
+
+	column sk_calidad
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ea2cce0f-2639-55e3-ba17-e0125899121f
+		summarizeBy: none
+		sourceColumn: sk_calidad
+
+		annotation SummarizationSetBy = User
+
+	/// Dimensión degenerada: identificador de la línea de origen (BAJ-##### o MAL-#####); garantiza el grano.
+	column id_movimiento_origen
+		dataType: string
+		lineageTag: ade4ae46-4144-51a4-89f7-a5f56d64f864
+		summarizeBy: none
+		sourceColumn: id_movimiento_origen
+
+		annotation SummarizationSetBy = User
+
+	/// Cantidad de material que se vuelve residuo (aditiva solo por material).
+	column cantidad
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 3c5aece2-6ac1-54bd-aca3-28616310cdff
+		summarizeBy: none
+		sourceColumn: cantidad
+
+		annotation SummarizationSetBy = User
+
+	/// Peso estimado del residuo = cantidad × peso_kg_unidad (valor de referencia aproximado). Aditivo.
+	column peso_kg
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: e6ab22f4-77bc-5e48-9018-6b3f8d3c6dff
+		summarizeBy: none
+		sourceColumn: peso_kg
+
+		annotation SummarizationSetBy = User
+
+	/// Valor del material que se vuelve residuo (aditivo).
+	column valor_total
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 1e398866-4f1e-59df-b61b-e97c2648fa0a
+		summarizeBy: none
+		sourceColumn: valor_total
+
+		annotation SummarizationSetBy = User
+
+	partition fact_residuo_rcd = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_fact_residuo_rcd = Origen{[Schema = "dw", Item = "fact_residuo_rcd"]}[Data]
+				in
+				    dw_fact_residuo_rcd
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

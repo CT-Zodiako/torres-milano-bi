@@ -1,0 +1,138 @@
+/// Proceso Calidad de proveedores. Grano: una línea de material recibido en mal estado (hoja Mal_Estado). 700 filas. Índice de mal estado = valor mal estado / valor de recepción (drill-across con fact_recepcion).
+table fact_mal_estado
+	lineageTag: e5adf766-59da-5f50-9ce5-35d0cb90c895
+
+	column sk_fecha
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0b294859-4af8-5775-a727-ef09370973ba
+		summarizeBy: none
+		sourceColumn: sk_fecha
+
+		annotation SummarizationSetBy = User
+
+	column sk_material
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bbad09f4-9b6c-59f1-8f3d-52200f8e63c2
+		summarizeBy: none
+		sourceColumn: sk_material
+
+		annotation SummarizationSetBy = User
+
+	/// Almacén de la etapa; la etapa se deriva de la fecha (ver dim_calidad.etapa_derivada).
+	column sk_ubicacion
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f41547b1-3a5a-52cb-8c1c-c7f5fa964d36
+		summarizeBy: none
+		sourceColumn: sk_ubicacion
+
+		annotation SummarizationSetBy = User
+
+	column sk_proveedor
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b6e9ec6d-e0ba-5513-8920-6e23ac03ab41
+		summarizeBy: none
+		sourceColumn: sk_proveedor
+
+		annotation SummarizationSetBy = User
+
+	column sk_causa
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b415e833-8ff3-564d-995b-2e29c0243bca
+		summarizeBy: none
+		sourceColumn: sk_causa
+
+		annotation SummarizationSetBy = User
+
+	column sk_accion_mal_estado
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 71047f87-b1ed-59e4-85d0-e930f5e809c1
+		summarizeBy: none
+		sourceColumn: sk_accion_mal_estado
+
+		annotation SummarizationSetBy = User
+
+	column sk_calidad
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c515be26-a148-5497-96e3-9ef183f32760
+		summarizeBy: none
+		sourceColumn: sk_calidad
+
+		annotation SummarizationSetBy = User
+
+	/// Dimensión degenerada: identificador MAL-##### de la fuente; garantiza el grano.
+	column id_mal_estado
+		dataType: string
+		lineageTag: ccdd8930-5f75-559b-ac7c-611c69b16500
+		summarizeBy: none
+		sourceColumn: id_mal_estado
+
+		annotation SummarizationSetBy = User
+
+	/// Dimensión degenerada: factura del proveedor (puede no existir en Entradas: flag_factura_no_trazable).
+	column no_factura
+		dataType: string
+		lineageTag: 2865546a-1d7c-5b0f-9200-48b2b6534173
+		summarizeBy: none
+		sourceColumn: no_factura
+
+		annotation SummarizationSetBy = User
+
+	/// Cantidad recibida en mal estado (aditiva solo por material).
+	column cantidad
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 46e3d338-6125-5c6c-bdaa-73a11e688ebe
+		summarizeBy: none
+		sourceColumn: cantidad
+
+		annotation SummarizationSetBy = User
+
+	/// Precio por unidad (no aditivo).
+	column precio_unitario
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 261244d6-fd71-5480-b77d-4da054d5faec
+		summarizeBy: none
+		sourceColumn: precio_unitario
+
+		annotation SummarizationSetBy = User
+
+	/// Valor del material en mal estado (aditivo).
+	column valor_total
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 0c10bbf2-0990-50bc-be49-8847e6dfc4b6
+		summarizeBy: none
+		sourceColumn: valor_total
+
+		annotation SummarizationSetBy = User
+
+	partition fact_mal_estado = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_fact_mal_estado = Origen{[Schema = "dw", Item = "fact_mal_estado"]}[Data]
+				in
+				    dw_fact_mal_estado
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "matriz_etapa_torre",
+  "position": {
+    "x": 20,
+    "y": 196,
+    "z": 13000,
+    "height": 252,
+    "width": 610,
+    "tabOrder": 13000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_ubicacion"
+                    }
+                  },
+                  "Property": "etapa_constructiva"
+                }
+              },
+              "queryRef": "dim_ubicacion.etapa_constructiva",
+              "nativeQueryRef": "Etapa",
+              "displayName": "Etapa",
+              "active": true
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Costo Bajas"
+                }
+              },
+              "queryRef": "Medidas.Costo Bajas",
+              "nativeQueryRef": "Costo de bajas",
+              "displayName": "Costo de bajas"
+            }
+          ]
+        },
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_ubicacion"
+                    }
+                  },
+                  "Property": "torre_zona"
+                }
+              },
+              "queryRef": "dim_ubicacion.torre_zona",
+              "nativeQueryRef": "Torre o zona",
+              "displayName": "Torre o zona",
+              "active": true
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Costo de bajas: etapa × torre o zona'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

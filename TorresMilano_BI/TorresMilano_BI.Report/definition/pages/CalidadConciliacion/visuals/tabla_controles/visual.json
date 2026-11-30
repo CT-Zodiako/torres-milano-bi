@@ -1,0 +1,154 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "tabla_controles",
+  "position": {
+    "x": 20,
+    "y": 196,
+    "z": 12000,
+    "height": 252,
+    "width": 760,
+    "tabOrder": 12000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "control_etl"
+                    }
+                  },
+                  "Property": "grupo"
+                }
+              },
+              "queryRef": "control_etl.grupo",
+              "nativeQueryRef": "Grupo de controles",
+              "displayName": "Grupo de controles"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Controles ETL"
+                }
+              },
+              "queryRef": "Medidas.Controles ETL",
+              "nativeQueryRef": "Controles",
+              "displayName": "Controles"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Controles Conformes"
+                }
+              },
+              "queryRef": "Medidas.Controles Conformes",
+              "nativeQueryRef": "Conformes",
+              "displayName": "Conformes"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Llaves Comparadas"
+                }
+              },
+              "queryRef": "Medidas.Llaves Comparadas",
+              "nativeQueryRef": "Llaves comparadas",
+              "displayName": "Llaves comparadas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Llaves Conciliadas"
+                }
+              },
+              "queryRef": "Medidas.Llaves Conciliadas",
+              "nativeQueryRef": "Llaves conciliadas",
+              "displayName": "Llaves conciliadas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Suma Diferencias Absolutas"
+                }
+              },
+              "queryRef": "Medidas.Suma Diferencias Absolutas",
+              "nativeQueryRef": "Suma |diferencia|",
+              "displayName": "Suma |diferencia|"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "control_etl"
+                  }
+                },
+                "Property": "grupo"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Controles de la carga y conciliación contra las hojas resumen de la fuente'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

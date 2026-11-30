@@ -1,0 +1,71 @@
+/// Dimensión conformada de causa: motivos de baja (hoja Bajas) y de mal estado (hoja Mal_Estado) con su agrupación y origen. La comparten bajas, mal estado y residuos.
+table dim_causa
+	lineageTag: 595f75ae-0a7e-54f0-8377-a7858ebbdc02
+
+	column sk_causa
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 03418b3e-a779-5b0d-8acf-c5648b617484
+		summarizeBy: none
+		sourceColumn: sk_causa
+
+		annotation SummarizationSetBy = User
+
+	/// Proceso del que proviene el motivo: Baja o Mal estado.
+	column clase_causa
+		dataType: string
+		lineageTag: f42c076f-b203-5d6d-bb73-ffc0f241f349
+		summarizeBy: none
+		sourceColumn: clase_causa
+
+		annotation SummarizationSetBy = User
+
+	/// Motivo tal como lo registra la fuente.
+	column motivo_detalle
+		dataType: string
+		lineageTag: a9452440-716d-5e45-bb0a-6ba6fcf43144
+		summarizeBy: none
+		sourceColumn: motivo_detalle
+
+		annotation SummarizationSetBy = User
+
+	/// Agrupación de motivos para el análisis de Pareto.
+	column causa_agrupada
+		dataType: string
+		lineageTag: ef60f3ed-51fd-5fb4-83ee-23484c67d660
+		summarizeBy: none
+		sourceColumn: causa_agrupada
+
+		annotation SummarizationSetBy = User
+
+	/// Dónde se origina la causa: Obra, Almacén o Proveedor.
+	column origen_causa
+		dataType: string
+		lineageTag: 94751bf0-3276-5a51-9448-04ae404c1d27
+		summarizeBy: none
+		sourceColumn: origen_causa
+
+		annotation SummarizationSetBy = User
+
+	/// Falso en pérdidas y robos (causa «Control y seguridad»): el material no queda como residuo en obra.
+	column genera_residuo_fisico
+		dataType: boolean
+		lineageTag: 4b04dec3-81ea-5933-a61c-0bfc29f303b1
+		summarizeBy: none
+		sourceColumn: genera_residuo_fisico
+
+		annotation SummarizationSetBy = User
+
+	partition dim_causa = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_dim_causa = Origen{[Schema = "dw", Item = "dim_causa"]}[Data]
+				in
+				    dw_dim_causa
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,82 @@
+/// Bitácora del ETL: una fila por regla de calidad aplicada (R01–R18) con los registros afectados (Tabla 10 del documento).
+table bitacora_calidad
+	lineageTag: 9a0427cc-732e-5b32-be38-5b3851059cc8
+
+	column orden
+		dataType: int64
+		formatString: 0
+		lineageTag: a3b16bd4-0580-54f1-92c0-1c760a283f0b
+		summarizeBy: none
+		sourceColumn: orden
+
+		annotation SummarizationSetBy = User
+
+	column codigo
+		dataType: string
+		lineageTag: c7b93811-aea8-5368-85e2-097343323bbe
+		summarizeBy: none
+		sourceColumn: codigo
+
+		annotation SummarizationSetBy = User
+
+	column regla
+		dataType: string
+		lineageTag: cfc6d15e-afb4-5b7e-8d45-1f4daa2cc004
+		summarizeBy: none
+		sourceColumn: regla
+
+		annotation SummarizationSetBy = User
+
+	column dimension_calidad
+		dataType: string
+		lineageTag: 7eb451c7-0ada-5168-8db7-485d8909014e
+		summarizeBy: none
+		sourceColumn: dimension_calidad
+
+		annotation SummarizationSetBy = User
+
+	column hoja
+		dataType: string
+		lineageTag: bd924c2f-5e32-54ca-9f67-a0ed04026d40
+		summarizeBy: none
+		sourceColumn: hoja
+
+		annotation SummarizationSetBy = User
+
+	column tratamiento
+		dataType: string
+		lineageTag: fc5638d1-1285-5ce1-b759-b78f3c2008d7
+		summarizeBy: none
+		sourceColumn: tratamiento
+
+		annotation SummarizationSetBy = User
+
+	column tipo
+		dataType: string
+		lineageTag: f4ead591-ccbe-5541-bec8-47838fe9d2a1
+		summarizeBy: none
+		sourceColumn: tipo
+
+		annotation SummarizationSetBy = User
+
+	column registros_afectados
+		dataType: int64
+		formatString: 0
+		lineageTag: 8e69a367-4dbd-5d3f-8204-e44ba888bea0
+		summarizeBy: none
+		sourceColumn: registros_afectados
+
+		annotation SummarizationSetBy = User
+
+	partition bitacora_calidad = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    stg_bitacora_calidad = Origen{[Schema = "stg", Item = "bitacora_calidad"]}[Data]
+				in
+				    stg_bitacora_calidad
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

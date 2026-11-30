@@ -1,0 +1,52 @@
+/// Parámetro de campos: cambia la métrica principal de los gráficos de bajas (costo, cantidad o toneladas).
+table 'Métrica principal'
+	lineageTag: 1a214952-9859-5b7e-9da6-87fda47ec7b5
+
+	column 'Métrica principal'
+		dataType: string
+		lineageTag: 816653de-c92e-5b65-b626-3c1ea4a469ee
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Orden métrica'
+
+		relatedColumnDetails
+			groupByColumn: 'Campo métrica'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Campo métrica'
+		dataType: string
+		isHidden
+		lineageTag: 53e59941-36cf-54c1-a353-764971cccd1c
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Orden métrica'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Orden métrica'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a18ec675-d01e-51b5-8657-f0f492ab8d9c
+		summarizeBy: none
+		sourceColumn: [Value3]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Métrica principal' = calculated
+		mode: import
+		source =
+				{
+				    ("Costo ($)", NAMEOF('Medidas'[Costo Bajas]), 0),
+				    ("Cantidad (unidades de cada material)", NAMEOF('Medidas'[Cantidad Bajas]), 1),
+				    ("Toneladas (peso de las bajas, incl. pérdidas y robos)", NAMEOF('Medidas'[Toneladas Bajas (incl. pérdidas y robos)]), 2)
+				}
+
+	annotation PBI_Id = 0ecca272693751b6bd8323ef629fc244

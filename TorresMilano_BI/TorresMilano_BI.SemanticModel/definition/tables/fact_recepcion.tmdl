@@ -1,0 +1,128 @@
+/// Proceso Abastecimiento. Grano: una línea de entrada al almacén (hoja Entradas). 3.800 filas.
+table fact_recepcion
+	lineageTag: 73af35d7-d5d0-5615-94e9-322eef538c2a
+
+	column sk_fecha
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 920f8dae-7e0c-51fc-a1c4-4d0c4229df42
+		summarizeBy: none
+		sourceColumn: sk_fecha
+
+		annotation SummarizationSetBy = User
+
+	column sk_material
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 366afca6-c229-5065-92aa-5f20553c2de4
+		summarizeBy: none
+		sourceColumn: sk_material
+
+		annotation SummarizationSetBy = User
+
+	/// Almacén de la etapa que recibe el material.
+	column sk_ubicacion
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9e8f4c25-2b5e-5866-aaa2-c5454c9242e6
+		summarizeBy: none
+		sourceColumn: sk_ubicacion
+
+		annotation SummarizationSetBy = User
+
+	column sk_proveedor
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4ab7578a-6e82-52ff-bde9-072a9b72df5c
+		summarizeBy: none
+		sourceColumn: sk_proveedor
+
+		annotation SummarizationSetBy = User
+
+	column sk_estado_recepcion
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b1265826-8252-5bab-8e2b-758440efd87a
+		summarizeBy: none
+		sourceColumn: sk_estado_recepcion
+
+		annotation SummarizationSetBy = User
+
+	column sk_calidad
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 317d211f-150a-5a28-83ea-b81e9844f28d
+		summarizeBy: none
+		sourceColumn: sk_calidad
+
+		annotation SummarizationSetBy = User
+
+	/// Dimensión degenerada: identificador ENT-##### de la fuente; garantiza el grano.
+	column id_entrada
+		dataType: string
+		lineageTag: edd43c4e-f534-53a7-9378-7d46a97aa462
+		summarizeBy: none
+		sourceColumn: id_entrada
+
+		annotation SummarizationSetBy = User
+
+	/// Dimensión degenerada: factura del proveedor.
+	column no_factura
+		dataType: string
+		lineageTag: 42e9003b-c9f3-537a-bbed-920f14e697b9
+		summarizeBy: none
+		sourceColumn: no_factura
+
+		annotation SummarizationSetBy = User
+
+	/// Cantidad recibida en la unidad de medida del material (aditiva solo por material).
+	column cantidad
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: c1d2b062-563a-53c3-9716-1c65e2226ca2
+		summarizeBy: none
+		sourceColumn: cantidad
+
+		annotation SummarizationSetBy = User
+
+	/// Precio de compra por unidad (no aditivo).
+	column precio_unitario
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 45bb7bab-b56c-5502-b29d-eef8f6b6446d
+		summarizeBy: none
+		sourceColumn: precio_unitario
+
+		annotation SummarizationSetBy = User
+
+	/// Valor de la línea = cantidad × precio unitario (aditivo).
+	column valor_total
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: abf2e2c5-8091-54b0-bc84-0dd4d1ea24d6
+		summarizeBy: none
+		sourceColumn: valor_total
+
+		annotation SummarizationSetBy = User
+
+	partition fact_recepcion = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_fact_recepcion = Origen{[Schema = "dw", Item = "fact_recepcion"]}[Data]
+				in
+				    dw_fact_recepcion
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

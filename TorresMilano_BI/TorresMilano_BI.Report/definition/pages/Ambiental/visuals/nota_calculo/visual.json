@@ -1,0 +1,69 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "nota_calculo",
+  "position": {
+    "x": 840,
+    "y": 460,
+    "z": 15000,
+    "height": 252,
+    "width": 420,
+    "tabOrder": 15000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "¿Cómo se calcula?",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "12pt",
+                      "color": "#0f457f"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "RCD = residuo físico que queda en obra: bajas por daño, deterioro, merma, rotura y vencimiento + material en mal estado no recuperado (baja total o uso parcial), multiplicados por el peso por unidad de cada material.",
+                    "textStyle": {
+                      "fontSize": "10pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Las pérdidas y los robos no generan residuo en obra: por eso el peso de todas las bajas es mayor que el RCD de bajas.",
+                    "textStyle": {
+                      "fontSize": "10pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Los pesos por unidad son valores de referencia aproximados (fichas técnicas típicas).",
+                    "textStyle": {
+                      "fontSize": "10pt",
+                      "color": "#5e6a7d"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

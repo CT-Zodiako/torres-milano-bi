@@ -1,12 +1,12 @@
-/// Etapa > torre o zona > piso; incluye Almacén y miembro -1.
+/// Dimensión conformada de ubicación con jerarquía etapa > torre/zona > piso. Recepción y mal estado ocurren en el «Almacén» de cada etapa. Miembro -1 = No aplica.
 table dim_ubicacion
-	lineageTag: 6cba759a-046a-4d7a-85e9-127b4a6b333a
+	lineageTag: df662781-fdde-54c7-a5fc-4edb6ea8d176
 
 	column sk_ubicacion
 		dataType: int64
 		isHidden
 		formatString: 0
-		lineageTag: 07bb4119-8999-4a80-8f40-a1ac38db99b7
+		lineageTag: 874365ed-9e2d-58f9-8f30-2038ac1e80d6
 		summarizeBy: none
 		sourceColumn: sk_ubicacion
 
@@ -14,15 +14,16 @@ table dim_ubicacion
 
 	column etapa_constructiva
 		dataType: string
-		lineageTag: 2f08aed2-2885-4412-a44d-3846067714bc
+		lineageTag: c40575f8-0c4e-5aec-b146-8cc9e9e62d07
 		summarizeBy: none
 		sourceColumn: etapa_constructiva
 
 		annotation SummarizationSetBy = User
 
+	/// Descripción del alcance de la etapa (hoja Etapas).
 	column alcance_etapa
 		dataType: string
-		lineageTag: 4013c807-1184-464e-b04c-77aa1f763282
+		lineageTag: 17c879d7-8081-5217-b4a7-701159dceb81
 		summarizeBy: none
 		sourceColumn: alcance_etapa
 
@@ -30,7 +31,7 @@ table dim_ubicacion
 
 	column tipo_ubicacion
 		dataType: string
-		lineageTag: 858cb865-b072-4254-b7da-bb34f4c9e4c8
+		lineageTag: 5e13f27b-4364-5a9d-b175-a505aadb12f6
 		summarizeBy: none
 		sourceColumn: tipo_ubicacion
 
@@ -38,25 +39,27 @@ table dim_ubicacion
 
 	column torre_zona
 		dataType: string
-		lineageTag: ed311260-7ce7-428f-b293-11c74e2d9b03
+		lineageTag: 8c1fc824-ea58-57b9-a4e9-9956306cdb92
 		summarizeBy: none
 		sourceColumn: torre_zona
 
 		annotation SummarizationSetBy = User
 
+	/// «Sin registro» cuando la fuente no captura el piso (bajas en torres); «No aplica» en zona común y almacén.
 	column piso
 		dataType: string
-		lineageTag: 0b0ff185-cfa6-412a-809a-9aa3b54b12ae
+		lineageTag: 1873526f-8128-50d4-b2e7-6a54a790b0c5
 		summarizeBy: none
 		sourceColumn: piso
 		sortByColumn: piso_orden
 
 		annotation SummarizationSetBy = User
 
+	/// Número de piso para ordenar; 0 cuando no hay piso.
 	column piso_orden
 		dataType: int64
 		formatString: 0
-		lineageTag: 81fa3d76-da71-4e24-9c58-6ab8ecd93c0d
+		lineageTag: d391c2a8-4a92-5e98-b455-3e86198b7037
 		summarizeBy: none
 		sourceColumn: piso_orden
 
@@ -66,11 +69,11 @@ table dim_ubicacion
 		mode: import
 		source =
 				let
-				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_ubicacion.csv"), [Delimiter = ",", Columns = 7, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
-				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
-				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_ubicacion", Int64.Type}, {"etapa_constructiva", type text}, {"alcance_etapa", type text}, {"tipo_ubicacion", type text}, {"torre_zona", type text}, {"piso", type text}, {"piso_orden", Int64.Type}}, "en-US")
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_dim_ubicacion = Origen{[Schema = "dw", Item = "dim_ubicacion"]}[Data]
 				in
-				    Tipos
+				    dw_dim_ubicacion
+
+	annotation PBI_NavigationStepName = Navegación
 
 	annotation PBI_ResultType = Table
-

@@ -1,13 +1,14 @@
-/// Calendario continuo 2021-2024 (llave AAAAMMDD).
+/// Dimensión conformada de fecha: un registro por día de 2021 a 2024. La usan los 6 procesos; el inventario mensual usa el último día de cada mes.
 table dim_fecha
-	lineageTag: f569cff0-b99c-4c2d-9769-92bbe3fda58c
+	lineageTag: ad6cff99-1657-5b7c-9242-134e86a329e4
 	dataCategory: Time
 
+	/// Llave inteligente AAAAMMDD.
 	column sk_fecha
 		dataType: int64
 		isHidden
 		formatString: 0
-		lineageTag: 3f7e1b4b-dff0-4eea-96ec-540dfb2670ea
+		lineageTag: 0fba53aa-9dc5-580e-9aea-c497c2471711
 		summarizeBy: none
 		sourceColumn: sk_fecha
 
@@ -17,7 +18,7 @@ table dim_fecha
 		dataType: dateTime
 		isKey
 		formatString: Short Date
-		lineageTag: 54c19181-0362-44dd-a476-abbe2caa3179
+		lineageTag: 1f116014-6d7b-5a18-822c-cf531977ed23
 		summarizeBy: none
 		sourceColumn: fecha
 
@@ -28,7 +29,7 @@ table dim_fecha
 	column anio
 		dataType: int64
 		formatString: 0
-		lineageTag: bcb338c3-6982-4357-abbf-b70d2929ddc5
+		lineageTag: 43bebd28-9e6a-5f67-b4bd-2fbd49d82656
 		summarizeBy: none
 		sourceColumn: anio
 
@@ -37,7 +38,7 @@ table dim_fecha
 	column semestre
 		dataType: int64
 		formatString: 0
-		lineageTag: a526b100-62cb-4d5c-ae61-58faf6e7080d
+		lineageTag: c7dc198d-3028-5c14-817d-cf2a7086586f
 		summarizeBy: none
 		sourceColumn: semestre
 
@@ -46,7 +47,7 @@ table dim_fecha
 	column trimestre
 		dataType: int64
 		formatString: 0
-		lineageTag: 00fd31d6-68e3-417d-9f4f-55cb09a99f83
+		lineageTag: 541fb50c-37ae-55a7-aec1-14983f7d85fe
 		summarizeBy: none
 		sourceColumn: trimestre
 
@@ -55,7 +56,7 @@ table dim_fecha
 	column mes_num
 		dataType: int64
 		formatString: 0
-		lineageTag: 4a7bf0f8-b595-49a8-acb5-86113f823537
+		lineageTag: d46ed92d-b526-58b6-a13d-1ae22952a9eb
 		summarizeBy: none
 		sourceColumn: mes_num
 
@@ -63,16 +64,17 @@ table dim_fecha
 
 	column mes_nombre
 		dataType: string
-		lineageTag: 4fd01a8e-46b9-4ffc-8e7f-a4a33f582833
+		lineageTag: ad29deb7-756e-5711-ae57-d3798d470259
 		summarizeBy: none
 		sourceColumn: mes_nombre
 		sortByColumn: mes_num
 
 		annotation SummarizationSetBy = User
 
+	/// Año y mes en formato AAAA-MM.
 	column anio_mes
 		dataType: string
-		lineageTag: d0ef9f36-aeab-4e30-9542-024f3ada1862
+		lineageTag: 175a272d-ece7-535e-a05f-b8b934412f12
 		summarizeBy: none
 		sourceColumn: anio_mes
 
@@ -81,7 +83,7 @@ table dim_fecha
 	column semana_iso
 		dataType: int64
 		formatString: 0
-		lineageTag: bcf88209-b6ca-4a9b-84e9-a7d9827efdc5
+		lineageTag: 1f519ebb-968e-5258-a13f-5046e1b3e461
 		summarizeBy: none
 		sourceColumn: semana_iso
 
@@ -90,16 +92,17 @@ table dim_fecha
 	column dia_mes
 		dataType: int64
 		formatString: 0
-		lineageTag: c2c36c4c-5b7d-41b2-86db-9b9ac2f4189e
+		lineageTag: db6082a2-0be0-5443-9afd-7a02ac00a19b
 		summarizeBy: none
 		sourceColumn: dia_mes
 
 		annotation SummarizationSetBy = User
 
+	/// Día de la semana ISO: 1 = lunes … 7 = domingo.
 	column dia_semana_num
 		dataType: int64
 		formatString: 0
-		lineageTag: acace624-207a-44a0-8601-46ab3a2e48f0
+		lineageTag: 94e6b74c-7bf4-563a-b6de-9dbc3611e2b8
 		summarizeBy: none
 		sourceColumn: dia_semana_num
 
@@ -107,7 +110,7 @@ table dim_fecha
 
 	column dia_semana
 		dataType: string
-		lineageTag: 05213049-f0f9-458e-8887-32f262a1c87e
+		lineageTag: 2be94316-82de-5e40-a86a-54264efea074
 		summarizeBy: none
 		sourceColumn: dia_semana
 
@@ -115,9 +118,18 @@ table dim_fecha
 
 	column es_fin_de_semana
 		dataType: boolean
-		lineageTag: 51873b6c-d426-41de-b8da-81270d606417
+		lineageTag: 61a33731-901a-5274-b46f-d88a3000fca0
 		summarizeBy: none
 		sourceColumn: es_fin_de_semana
+
+		annotation SummarizationSetBy = User
+
+	/// Verdadero en el último día del mes (fecha de corte del snapshot de inventario).
+	column es_fin_de_mes
+		dataType: boolean
+		lineageTag: 715c9334-69bd-544f-bec2-abc027b1fd1a
+		summarizeBy: none
+		sourceColumn: es_fin_de_mes
 
 		annotation SummarizationSetBy = User
 
@@ -125,11 +137,11 @@ table dim_fecha
 		mode: import
 		source =
 				let
-				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_fecha.csv"), [Delimiter = ",", Columns = 13, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
-				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
-				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_fecha", Int64.Type}, {"fecha", type date}, {"anio", Int64.Type}, {"semestre", Int64.Type}, {"trimestre", Int64.Type}, {"mes_num", Int64.Type}, {"mes_nombre", type text}, {"anio_mes", type text}, {"semana_iso", Int64.Type}, {"dia_mes", Int64.Type}, {"dia_semana_num", Int64.Type}, {"dia_semana", type text}, {"es_fin_de_semana", type logical}}, "en-US")
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_dim_fecha = Origen{[Schema = "dw", Item = "dim_fecha"]}[Data]
 				in
-				    Tipos
+				    dw_dim_fecha
+
+	annotation PBI_NavigationStepName = Navegación
 
 	annotation PBI_ResultType = Table
-

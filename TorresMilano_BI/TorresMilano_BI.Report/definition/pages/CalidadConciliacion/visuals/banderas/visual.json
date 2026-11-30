@@ -1,0 +1,136 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "banderas",
+  "position": {
+    "x": 790,
+    "y": 196,
+    "z": 13000,
+    "height": 252,
+    "width": 470,
+    "tabOrder": 13000
+  },
+  "visual": {
+    "visualType": "multiRowCard",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Reg. Cantidad Atípica"
+                }
+              },
+              "queryRef": "Medidas.Reg. Cantidad Atípica",
+              "nativeQueryRef": "Cantidad atípica",
+              "displayName": "Cantidad atípica"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Reg. Factura No Trazable"
+                }
+              },
+              "queryRef": "Medidas.Reg. Factura No Trazable",
+              "nativeQueryRef": "Factura no trazable",
+              "displayName": "Factura no trazable"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Reg. Factura Duplicada"
+                }
+              },
+              "queryRef": "Medidas.Reg. Factura Duplicada",
+              "nativeQueryRef": "Factura duplicada",
+              "displayName": "Factura duplicada"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Reg. Motivo Inconsistente"
+                }
+              },
+              "queryRef": "Medidas.Reg. Motivo Inconsistente",
+              "nativeQueryRef": "Motivo inconsistente",
+              "displayName": "Motivo inconsistente"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Reg. Etapa Derivada"
+                }
+              },
+              "queryRef": "Medidas.Reg. Etapa Derivada",
+              "nativeQueryRef": "Etapa derivada de la fecha",
+              "displayName": "Etapa derivada de la fecha"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Bajas Sin Piso"
+                }
+              },
+              "queryRef": "Medidas.Bajas Sin Piso",
+              "nativeQueryRef": "Bajas sin piso registrado",
+              "displayName": "Bajas sin piso registrado"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Registros marcados por regla'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,109 @@
+/// Proceso Mermas. Grano: una línea de baja de material (hoja Bajas). 1.000 filas. Incluye pérdidas y robos (costo), que no generan residuo físico.
+table fact_baja
+	lineageTag: 3ccfce8a-4230-507a-b012-178b0ef8ede7
+
+	column sk_fecha
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bf46af8d-fdbc-5ed2-9f64-2e8906698e84
+		summarizeBy: none
+		sourceColumn: sk_fecha
+
+		annotation SummarizationSetBy = User
+
+	column sk_material
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 494b660b-ca37-5205-a76b-10f4dd5a3f03
+		summarizeBy: none
+		sourceColumn: sk_material
+
+		annotation SummarizationSetBy = User
+
+	/// Etapa y torre/zona de la baja; la fuente no registra el piso («Sin registro»).
+	column sk_ubicacion
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 087ca144-960e-54d3-b967-fca2388283f6
+		summarizeBy: none
+		sourceColumn: sk_ubicacion
+
+		annotation SummarizationSetBy = User
+
+	column sk_causa
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 01e837e8-f3f3-5643-980e-8b642c0d88b5
+		summarizeBy: none
+		sourceColumn: sk_causa
+
+		annotation SummarizationSetBy = User
+
+	column sk_calidad
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 78d449f3-9c29-5272-982c-97c168a7c57b
+		summarizeBy: none
+		sourceColumn: sk_calidad
+
+		annotation SummarizationSetBy = User
+
+	/// Dimensión degenerada: identificador BAJ-##### de la fuente; garantiza el grano.
+	column id_baja
+		dataType: string
+		lineageTag: e5b248cb-752a-5f6f-bf85-af9a99b0c450
+		summarizeBy: none
+		sourceColumn: id_baja
+
+		annotation SummarizationSetBy = User
+
+	/// Cantidad dada de baja (aditiva solo por material).
+	column cantidad
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 604e0fcb-f789-54f8-b573-49b6cd457b4c
+		summarizeBy: none
+		sourceColumn: cantidad
+
+		annotation SummarizationSetBy = User
+
+	/// Precio por unidad (no aditivo).
+	column precio_unitario
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 10053f78-c4cb-5c90-bf52-773083d8e230
+		summarizeBy: none
+		sourceColumn: precio_unitario
+
+		annotation SummarizationSetBy = User
+
+	/// Costo de la baja = cantidad × precio unitario (aditivo).
+	column valor_total
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 2693055b-557e-5658-8f34-d66222c5ce78
+		summarizeBy: none
+		sourceColumn: valor_total
+
+		annotation SummarizationSetBy = User
+
+	partition fact_baja = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_fact_baja = Origen{[Schema = "dw", Item = "fact_baja"]}[Data]
+				in
+				    dw_fact_baja
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

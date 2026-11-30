@@ -1,0 +1,184 @@
+/// Proceso Inventario. Snapshot periódico: un material × un mes (corte al último día del mes, 2021-07 a 2024-10). 4.560 filas. Saldos semiaditivos. Conciliado contra Kardex_Resumen.
+table fact_inventario_mensual
+	lineageTag: 9534851c-6173-5244-b757-bc3a80f86a27
+
+	/// Último día del mes del snapshot.
+	column sk_fecha
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6b894325-b4d3-55da-bbd8-e31c08eff408
+		summarizeBy: none
+		sourceColumn: sk_fecha
+
+		annotation SummarizationSetBy = User
+
+	column sk_material
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d762f34f-4de7-5a10-a1a4-a7bb6f0316b2
+		summarizeBy: none
+		sourceColumn: sk_material
+
+		annotation SummarizationSetBy = User
+
+	/// Saldo al inicio del mes (= saldo final del mes anterior; 0 en 2021-07 porque la fuente no trae saldo inicial). Semiaditivo.
+	column saldo_inicial_cantidad
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 8e67d631-0e9a-5be5-bb27-5bc373682aab
+		summarizeBy: none
+		sourceColumn: saldo_inicial_cantidad
+
+		annotation SummarizationSetBy = User
+
+	/// Cantidad recibida en el mes (aditiva).
+	column cantidad_entradas
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 64cad0f1-f0ce-59ac-a0f6-0fe125226327
+		summarizeBy: none
+		sourceColumn: cantidad_entradas
+
+		annotation SummarizationSetBy = User
+
+	/// Cantidad despachada a obra en el mes (aditiva).
+	column cantidad_salidas
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: c2258a39-b34d-50d7-9441-c2b452a275f7
+		summarizeBy: none
+		sourceColumn: cantidad_salidas
+
+		annotation SummarizationSetBy = User
+
+	/// Cantidad dada de baja en el mes (aditiva).
+	column cantidad_bajas
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 4685e9c7-def0-5d79-9e81-0243c56444ce
+		summarizeBy: none
+		sourceColumn: cantidad_bajas
+
+		annotation SummarizationSetBy = User
+
+	/// Cantidad recibida en mal estado en el mes. Informativa: no modifica el saldo (mismo criterio que Kardex_Resumen).
+	column cantidad_mal_estado
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 040249c3-707f-50c2-ae6c-7fd17f11f80e
+		summarizeBy: none
+		sourceColumn: cantidad_mal_estado
+
+		annotation SummarizationSetBy = User
+
+	/// Saldo al cierre del mes = saldo inicial + entradas − salidas − bajas. Semiaditivo.
+	column saldo_final_cantidad
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 80581609-1d07-5029-90f2-cf46bd5e133e
+		summarizeBy: none
+		sourceColumn: saldo_final_cantidad
+
+		annotation SummarizationSetBy = User
+
+	/// Valor recibido en el mes (aditivo).
+	column valor_entradas
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 9685cc96-ca02-5aa2-bd0b-04f06abf60b7
+		summarizeBy: none
+		sourceColumn: valor_entradas
+
+		annotation SummarizationSetBy = User
+
+	/// Valor despachado en el mes (aditivo).
+	column valor_salidas
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: e60251da-aae0-5e50-af4a-9158c12b8027
+		summarizeBy: none
+		sourceColumn: valor_salidas
+
+		annotation SummarizationSetBy = User
+
+	/// Costo de las bajas del mes (aditivo).
+	column valor_bajas
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 3d5b451e-cc6b-5491-982b-19e5c69c68d8
+		summarizeBy: none
+		sourceColumn: valor_bajas
+
+		annotation SummarizationSetBy = User
+
+	/// Saldo final × precio de referencia del material. Semiaditivo.
+	column valor_saldo_final
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 28793321-598c-5d33-9036-cdf4e30515e6
+		summarizeBy: none
+		sourceColumn: valor_saldo_final
+
+		annotation SummarizationSetBy = User
+
+	/// Verdadero si el almacén registró algún movimiento del material en el mes.
+	column mes_con_movimientos
+		dataType: boolean
+		lineageTag: 46b39ec0-f17d-562c-9f89-f2d3df2069c8
+		summarizeBy: none
+		sourceColumn: mes_con_movimientos
+
+		annotation SummarizationSetBy = User
+
+	/// Verdadero: la fuente no trae inventario inicial; el saldo es el acumulado de movimientos desde 2021-07, no un conteo físico. No se inventa un saldo inicial.
+	column saldo_inicial_no_registrado
+		dataType: boolean
+		isHidden
+		lineageTag: b2624b2f-1a0c-5694-ab9e-76acc2cdf3d9
+		summarizeBy: none
+		sourceColumn: saldo_inicial_no_registrado
+
+		annotation SummarizationSetBy = User
+
+	/// Saldo final < 0: hubo más salidas y bajas que entradas registradas hasta ese mes (evidencia del saldo inicial faltante o de registros tardíos).
+	column saldo_negativo
+		dataType: boolean
+		lineageTag: 68e6b0b5-b46f-5ca8-9e48-49423fad9bf8
+		summarizeBy: none
+		sourceColumn: saldo_negativo
+
+		annotation SummarizationSetBy = User
+
+	/// Saldo final menor que el stock mínimo del material (equivale a Alerta_Stock = BAJO STOCK del Kardex).
+	column bajo_stock_minimo
+		dataType: boolean
+		lineageTag: e62e9d99-8c0a-5bb6-916b-8472f45fae2a
+		summarizeBy: none
+		sourceColumn: bajo_stock_minimo
+
+		annotation SummarizationSetBy = User
+
+	partition fact_inventario_mensual = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_fact_inventario_mensual = Origen{[Schema = "dw", Item = "fact_inventario_mensual"]}[Data]
+				in
+				    dw_fact_inventario_mensual
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

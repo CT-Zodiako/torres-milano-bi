@@ -1,0 +1,99 @@
+/// Proceso Consumo en obra. Grano: una línea de salida del almacén hacia la obra (hoja Salidas). 14.500 filas. Denominador del % de mermas.
+table fact_consumo_obra
+	lineageTag: f8476422-ebbc-538d-90b4-b19598574851
+
+	column sk_fecha
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 99d02ba9-2a77-5b18-997f-7f697c57f438
+		summarizeBy: none
+		sourceColumn: sk_fecha
+
+		annotation SummarizationSetBy = User
+
+	column sk_material
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e65bcad9-b612-52e1-b569-438566540c18
+		summarizeBy: none
+		sourceColumn: sk_material
+
+		annotation SummarizationSetBy = User
+
+	/// Etapa, torre/zona y piso de destino del material.
+	column sk_ubicacion
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 87ec4434-611e-5ee5-ba4c-0007ac40b769
+		summarizeBy: none
+		sourceColumn: sk_ubicacion
+
+		annotation SummarizationSetBy = User
+
+	column sk_calidad
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 50a108e5-9abc-5015-8d91-a9b2f8dcbe11
+		summarizeBy: none
+		sourceColumn: sk_calidad
+
+		annotation SummarizationSetBy = User
+
+	/// Dimensión degenerada: identificador SAL-###### de la fuente; garantiza el grano.
+	column id_salida
+		dataType: string
+		lineageTag: 05af219e-fb07-5f93-801b-949f27a4ecf8
+		summarizeBy: none
+		sourceColumn: id_salida
+
+		annotation SummarizationSetBy = User
+
+	/// Cantidad despachada (aditiva solo por material).
+	column cantidad
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 77faf542-8f54-5f2b-8f88-b4395570cf19
+		summarizeBy: none
+		sourceColumn: cantidad
+
+		annotation SummarizationSetBy = User
+
+	/// Precio por unidad (no aditivo).
+	column precio_unitario
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 6a155af1-d220-542d-90f1-b9f7f58fcacb
+		summarizeBy: none
+		sourceColumn: precio_unitario
+
+		annotation SummarizationSetBy = User
+
+	/// Valor de la línea = cantidad × precio unitario (aditivo).
+	column valor_total
+		dataType: double
+		isHidden
+		formatString: #,0.##
+		lineageTag: 612146a7-0741-5e9f-8422-7e5e4d0af470
+		summarizeBy: none
+		sourceColumn: valor_total
+
+		annotation SummarizationSetBy = User
+
+	partition fact_consumo_obra = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_fact_consumo_obra = Origen{[Schema = "dw", Item = "fact_consumo_obra"]}[Data]
+				in
+				    dw_fact_consumo_obra
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

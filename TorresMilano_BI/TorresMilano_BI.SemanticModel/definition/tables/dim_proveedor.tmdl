@@ -1,20 +1,21 @@
-/// 7 proveedores + miembro -1 No aplica.
+/// Dimensión conformada de proveedor (hoja Proveedores). La usan recepción, mal estado y residuos. Miembro -1 = No aplica (residuos que vienen de bajas).
 table dim_proveedor
-	lineageTag: 5864ae38-f412-4edf-b4bb-c847276ebd34
+	lineageTag: 490cca84-70f1-5335-8cb8-488cd6ea55d4
 
 	column sk_proveedor
 		dataType: int64
 		isHidden
 		formatString: 0
-		lineageTag: df9060af-a91a-4076-a742-0ce89f0df0a5
+		lineageTag: 7e931c33-ac6f-5ff2-b757-803e6f03edeb
 		summarizeBy: none
 		sourceColumn: sk_proveedor
 
 		annotation SummarizationSetBy = User
 
+	/// Llave natural (razón social).
 	column nombre_proveedor
 		dataType: string
-		lineageTag: 44310860-b2ba-493b-8a29-0ae132940fe3
+		lineageTag: 938ad4ca-8d0c-5555-ba55-3a6961daa927
 		summarizeBy: none
 		sourceColumn: nombre_proveedor
 
@@ -22,7 +23,7 @@ table dim_proveedor
 
 	column categoria_principal
 		dataType: string
-		lineageTag: 0c42977a-cda7-4b5f-8e4d-9245ffeddb56
+		lineageTag: 6a7e0d21-b451-531e-8085-9ee8e59e6962
 		summarizeBy: none
 		sourceColumn: categoria_principal
 
@@ -30,7 +31,7 @@ table dim_proveedor
 
 	column tipo_proveedor
 		dataType: string
-		lineageTag: 4032b92b-021e-4e32-975b-d4caf62833c7
+		lineageTag: a1b2ebca-1cb2-5882-9a4a-dbc678aa26be
 		summarizeBy: none
 		sourceColumn: tipo_proveedor
 
@@ -38,7 +39,7 @@ table dim_proveedor
 
 	column ciudad
 		dataType: string
-		lineageTag: c7e73e00-5d92-4352-8fa2-9d12631e1b3a
+		lineageTag: 869fe663-cb0d-5852-b4fe-ab4344e4b856
 		summarizeBy: none
 		sourceColumn: ciudad
 
@@ -48,11 +49,11 @@ table dim_proveedor
 		mode: import
 		source =
 				let
-				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_proveedor.csv"), [Delimiter = ",", Columns = 5, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
-				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
-				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_proveedor", Int64.Type}, {"nombre_proveedor", type text}, {"categoria_principal", type text}, {"tipo_proveedor", type text}, {"ciudad", type text}}, "en-US")
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_dim_proveedor = Origen{[Schema = "dw", Item = "dim_proveedor"]}[Data]
 				in
-				    Tipos
+				    dw_dim_proveedor
+
+	annotation PBI_NavigationStepName = Navegación
 
 	annotation PBI_ResultType = Table
-

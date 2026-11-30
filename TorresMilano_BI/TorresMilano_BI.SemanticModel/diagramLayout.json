@@ -10,111 +10,254 @@
       "nodes": [
         {
           "location": {
-            "x": 334.17137767276881,
-            "y": 755.15312241898528
-          },
-          "nodeIndex": "dim_calidad",
-          "nodeLineageTag": "3d834e53-dba9-42b1-9b85-ca1f70f90e9f",
-          "size": {
-            "height": 248,
-            "width": 234
-          },
-          "zIndex": 0
-        },
-        {
-          "location": {
-            "x": 869.95791611415234,
-            "y": 404.9141659932427
+            "x": 40,
+            "y": 40
           },
           "nodeIndex": "dim_fecha",
-          "nodeLineageTag": "f569cff0-b99c-4c2d-9769-92bbe3fda58c",
+          "nodeLineageTag": "ad6cff99-1657-5b7c-9242-134e86a329e4",
           "size": {
-            "height": 300,
+            "height": 280,
             "width": 234
           },
           "zIndex": 0
         },
         {
           "location": {
-            "x": 50,
-            "y": 463.641054692882
+            "x": 310,
+            "y": 40
           },
           "nodeIndex": "dim_material",
-          "nodeLineageTag": "ff702de1-5c58-4aec-b3c7-2688b2db7fa0",
+          "nodeLineageTag": "616bf7f6-c0e2-5a21-9576-e297bf5c5db0",
           "size": {
-            "height": 300,
+            "height": 280,
             "width": 234
           },
           "zIndex": 0
         },
         {
           "location": {
-            "x": 372.71636681013945,
-            "y": -50
-          },
-          "nodeIndex": "dim_proveedor",
-          "nodeLineageTag": "5864ae38-f412-4edf-b4bb-c847276ebd34",
-          "size": {
-            "height": 200,
-            "width": 234
-          },
-          "zIndex": 0
-        },
-        {
-          "location": {
-            "x": 88.530442955687818,
-            "y": 113.41448339073531
-          },
-          "nodeIndex": "dim_tipo_movimiento",
-          "nodeLineageTag": "41a88430-0519-4186-a9bf-1f4edc1ee8d7",
-          "size": {
-            "height": 300,
-            "width": 234
-          },
-          "zIndex": 0
-        },
-        {
-          "location": {
-            "x": 675.423031462221,
-            "y": 755.10075973389621
+            "x": 580,
+            "y": 40
           },
           "nodeIndex": "dim_ubicacion",
-          "nodeLineageTag": "6cba759a-046a-4d7a-85e9-127b4a6b333a",
+          "nodeLineageTag": "df662781-fdde-54c7-a5fc-4edb6ea8d176",
           "size": {
-            "height": 248,
+            "height": 280,
             "width": 234
           },
           "zIndex": 0
         },
         {
           "location": {
-            "x": 434.85228420822921,
-            "y": 404.90043444927716
+            "x": 850,
+            "y": 40
           },
-          "nodeIndex": "fact_movimiento_almacen",
-          "nodeLineageTag": "2399578d-e188-44de-a2a0-4bfb29b0fe73",
+          "nodeIndex": "dim_proveedor",
+          "nodeLineageTag": "490cca84-70f1-5335-8cb8-488cd6ea55d4",
           "size": {
-            "height": 300,
+            "height": 280,
             "width": 234
           },
           "zIndex": 0
         },
         {
           "location": {
-            "x": 682.968035140795,
-            "y": 154.7040710831476
+            "x": 40,
+            "y": 370
           },
-          "nodeIndex": "factor_peso_material",
-          "nodeLineageTag": "5c092874-1772-4ea8-bc98-8c0cdce47ca2",
+          "nodeIndex": "fact_recepcion",
+          "nodeLineageTag": "73af35d7-d5d0-5615-94e9-322eef538c2a",
           "size": {
-            "height": 200,
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 310,
+            "y": 370
+          },
+          "nodeIndex": "fact_consumo_obra",
+          "nodeLineageTag": "f8476422-ebbc-538d-90b4-b19598574851",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 580,
+            "y": 370
+          },
+          "nodeIndex": "fact_baja",
+          "nodeLineageTag": "3ccfce8a-4230-507a-b012-178b0ef8ede7",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 850,
+            "y": 370
+          },
+          "nodeIndex": "fact_mal_estado",
+          "nodeLineageTag": "e5adf766-59da-5f50-9ce5-35d0cb90c895",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1120,
+            "y": 370
+          },
+          "nodeIndex": "fact_inventario_mensual",
+          "nodeLineageTag": "9534851c-6173-5244-b757-bc3a80f86a27",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1390,
+            "y": 370
+          },
+          "nodeIndex": "fact_residuo_rcd",
+          "nodeLineageTag": "75514cef-2976-5f65-93a2-a1cb9672eff6",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 40,
+            "y": 700
+          },
+          "nodeIndex": "dim_calidad",
+          "nodeLineageTag": "b9deb8e3-3555-5ae7-b1cf-3b7b470e7f8c",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 310,
+            "y": 700
+          },
+          "nodeIndex": "dim_causa",
+          "nodeLineageTag": "595f75ae-0a7e-54f0-8377-a7858ebbdc02",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 580,
+            "y": 700
+          },
+          "nodeIndex": "dim_accion_mal_estado",
+          "nodeLineageTag": "ca3a6549-b003-5fdd-9165-79ec550a73de",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 850,
+            "y": 700
+          },
+          "nodeIndex": "dim_estado_recepcion",
+          "nodeLineageTag": "6df75505-85c2-539f-acee-3b7a1587e96f",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 40,
+            "y": 1030
+          },
+          "nodeIndex": "Medidas",
+          "nodeLineageTag": "cd2e4af9-f3a5-5a71-86bd-45b78a6ed646",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 310,
+            "y": 1030
+          },
+          "nodeIndex": "Métrica principal",
+          "nodeLineageTag": "1a214952-9859-5b7e-9da6-87fda47ec7b5",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 580,
+            "y": 1030
+          },
+          "nodeIndex": "Top N",
+          "nodeLineageTag": "33808986-0e78-5136-be90-9eca8cb6ebee",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 850,
+            "y": 1030
+          },
+          "nodeIndex": "control_etl",
+          "nodeLineageTag": "9e453ab7-1c3d-5d7d-b5c7-028e74944c1a",
+          "size": {
+            "height": 280,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1120,
+            "y": 1030
+          },
+          "nodeIndex": "bitacora_calidad",
+          "nodeLineageTag": "9a0427cc-732e-5b32-be38-5b3851059cc8",
+          "size": {
+            "height": 280,
             "width": 234
           },
           "zIndex": 0
         }
       ],
       "name": "Todas las tablas",
-      "zoomValue": 100,
+      "zoomValue": 70,
       "pinKeyFieldsToTop": false,
       "showExtraHeaderInfo": false,
       "hideKeyFieldsWhenCollapsed": false,

@@ -1,8 +1,17 @@
-/// Carpeta donde están los CSV (debe terminar en \). Cámbiela en Transformar datos > Editar parámetros.
-expression RutaDatos = "C:\Users\Nicolas Rodriguez\Downloads\TorresMilano_BI\datos\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
-	lineageTag: 58d7a024-514d-4edc-b9f6-f3691484b663
+/// Servidor de PostgreSQL (Docker del proyecto: localhost o 127.0.0.1). Cámbielo en Transformar datos > Editar parámetros.
+expression Servidor = "localhost" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: d03defcd-0d83-54ce-9238-0c1d5e2b06b9
 
 	annotation PBI_ResultType = Text
 
-	annotation PBI_NavigationStepName = Navegación
+/// Puerto publicado por Docker: 5433 por defecto (postgres/README.md); 5432 si se levantó con TM_PG_PUERTO=5432.
+expression Puerto = 5433 meta [IsParameterQuery = true, List = {5433, 5432}, DefaultValue = 5433, Type = "Number", IsParameterQueryRequired = true]
+	lineageTag: fb22e4d7-316a-54ce-9338-8520149320d2
 
+	annotation PBI_ResultType = Number
+
+/// Base de datos con los esquemas dw (constelación) y stg (controles de la carga).
+expression BaseDatos = "torres_milano" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: bcf0e856-bfb7-5d9c-9d7c-34861a31d877
+
+	annotation PBI_ResultType = Text

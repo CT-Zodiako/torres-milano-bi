@@ -1,28 +1,124 @@
-relationship 76487d64-1db6-4e18-871c-a3b0e0854285
-	fromColumn: fact_movimiento_almacen.sk_fecha
+relationship 56e187a1-d10f-54d6-bc59-6514f6bab312
+	fromColumn: fact_recepcion.sk_fecha
 	toColumn: dim_fecha.sk_fecha
 
-relationship ded087af-5dd0-4888-b9d4-17683158c484
-	fromColumn: fact_movimiento_almacen.sk_material
+relationship aad11c59-52c0-5d67-bedf-3c149d73ee3e
+	fromColumn: fact_recepcion.sk_material
 	toColumn: dim_material.sk_material
 
-relationship 0eba00dd-6425-4d1f-8bd3-016ae033bd09
-	fromColumn: fact_movimiento_almacen.sk_ubicacion
+relationship 5cf19179-8c76-5aa3-ac6a-ce30080179e1
+	fromColumn: fact_recepcion.sk_ubicacion
 	toColumn: dim_ubicacion.sk_ubicacion
 
-relationship f5cc255f-2c68-43ae-97bc-566a27e0549c
-	fromColumn: fact_movimiento_almacen.sk_proveedor
+relationship 4bf80b4d-0aec-52c8-9ce7-8be567d30b12
+	fromColumn: fact_recepcion.sk_proveedor
 	toColumn: dim_proveedor.sk_proveedor
 
-relationship 19273028-b67b-4506-a1c2-1b2efe0eabec
-	fromColumn: fact_movimiento_almacen.sk_tipo_movimiento
-	toColumn: dim_tipo_movimiento.sk_tipo_movimiento
+relationship 80585209-9edf-5da6-99db-9ac95f77e4c3
+	fromColumn: fact_recepcion.sk_estado_recepcion
+	toColumn: dim_estado_recepcion.sk_estado_recepcion
 
-relationship 6d59fcb0-9ef9-40aa-b4a7-a2d6a0a4ba76
-	fromColumn: fact_movimiento_almacen.sk_calidad
+relationship 56722317-fc47-553b-b2fc-e24b030fbed3
+	fromColumn: fact_recepcion.sk_calidad
 	toColumn: dim_calidad.sk_calidad
 
-relationship 42b27da3-7ea0-4e95-ba74-7238578f51c4
-	fromColumn: fact_movimiento_almacen.sk_material
-	toColumn: factor_peso_material.sk_material
+relationship 4abe90f5-5b38-51f3-87ce-22298d12e879
+	fromColumn: fact_consumo_obra.sk_fecha
+	toColumn: dim_fecha.sk_fecha
+
+relationship fde0cb7f-2ed9-5e9a-8beb-e116c4bcf254
+	fromColumn: fact_consumo_obra.sk_material
+	toColumn: dim_material.sk_material
+
+relationship 5854d9b6-f07a-5269-8613-47cf76f74e26
+	fromColumn: fact_consumo_obra.sk_ubicacion
+	toColumn: dim_ubicacion.sk_ubicacion
+
+relationship e0fcd9f2-a8b9-5f58-a689-80acccf11bb6
+	fromColumn: fact_consumo_obra.sk_calidad
+	toColumn: dim_calidad.sk_calidad
+
+relationship a71fcd6f-55f8-5c10-905f-8dafae8f13b7
+	fromColumn: fact_baja.sk_fecha
+	toColumn: dim_fecha.sk_fecha
+
+relationship 33993aec-6503-5f9e-8672-72c0d59e6f35
+	fromColumn: fact_baja.sk_material
+	toColumn: dim_material.sk_material
+
+relationship 1fe1d88b-5c1e-5cbe-8285-55e78860efd3
+	fromColumn: fact_baja.sk_ubicacion
+	toColumn: dim_ubicacion.sk_ubicacion
+
+relationship 2aa5e300-0660-58ec-a836-8f63a15de5ce
+	fromColumn: fact_baja.sk_causa
+	toColumn: dim_causa.sk_causa
+
+relationship 0a760b2f-a4a3-59a4-9eaa-c9f8e74b6806
+	fromColumn: fact_baja.sk_calidad
+	toColumn: dim_calidad.sk_calidad
+
+relationship f4c24f9c-8cc0-5ca8-b707-fbc4f49d715a
+	fromColumn: fact_mal_estado.sk_fecha
+	toColumn: dim_fecha.sk_fecha
+
+relationship cac3e4d4-8473-5ca9-b79f-d2353d2e042c
+	fromColumn: fact_mal_estado.sk_material
+	toColumn: dim_material.sk_material
+
+relationship 6146d466-d4c9-5853-8156-3314e3702155
+	fromColumn: fact_mal_estado.sk_ubicacion
+	toColumn: dim_ubicacion.sk_ubicacion
+
+relationship 1e3963e3-170e-5569-9f04-2391bb7ad32b
+	fromColumn: fact_mal_estado.sk_proveedor
+	toColumn: dim_proveedor.sk_proveedor
+
+relationship b804de34-f82a-5fee-bc86-da0a5309e80e
+	fromColumn: fact_mal_estado.sk_causa
+	toColumn: dim_causa.sk_causa
+
+relationship e81ec09b-c4a4-50aa-af2d-b50a56d307b5
+	fromColumn: fact_mal_estado.sk_accion_mal_estado
+	toColumn: dim_accion_mal_estado.sk_accion_mal_estado
+
+relationship 3f5e1f28-af3b-543f-9076-2c0c5e8e18b1
+	fromColumn: fact_mal_estado.sk_calidad
+	toColumn: dim_calidad.sk_calidad
+
+relationship e751786e-777e-5bc3-a58f-1b29f5d89f43
+	fromColumn: fact_inventario_mensual.sk_fecha
+	toColumn: dim_fecha.sk_fecha
+
+relationship 47f93c89-5991-53bb-981b-10ec35f1b7f9
+	fromColumn: fact_inventario_mensual.sk_material
+	toColumn: dim_material.sk_material
+
+relationship ddde764f-9254-5fbb-a36d-6797c676ab2d
+	fromColumn: fact_residuo_rcd.sk_fecha
+	toColumn: dim_fecha.sk_fecha
+
+relationship 1c8f54e1-cbb7-5bb7-b599-2bfad83d9bbd
+	fromColumn: fact_residuo_rcd.sk_material
+	toColumn: dim_material.sk_material
+
+relationship 8fde06bb-a389-5847-bb81-311a5117f3bf
+	fromColumn: fact_residuo_rcd.sk_ubicacion
+	toColumn: dim_ubicacion.sk_ubicacion
+
+relationship 229aab7b-2b3c-517e-9255-6de491d347f5
+	fromColumn: fact_residuo_rcd.sk_proveedor
+	toColumn: dim_proveedor.sk_proveedor
+
+relationship b224b3f1-511f-577d-a838-c2d137ac27c2
+	fromColumn: fact_residuo_rcd.sk_causa
+	toColumn: dim_causa.sk_causa
+
+relationship 29d637ff-158f-554d-9b73-94d3b392a628
+	fromColumn: fact_residuo_rcd.sk_accion_mal_estado
+	toColumn: dim_accion_mal_estado.sk_accion_mal_estado
+
+relationship 45b1b48f-5fd6-583b-8e76-30aaa7c0f592
+	fromColumn: fact_residuo_rcd.sk_calidad
+	toColumn: dim_calidad.sk_calidad
 

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "mov_proceso",
+  "position": {
+    "x": 410,
+    "y": 460,
+    "z": 15000,
+    "height": 252,
+    "width": 300,
+    "tabOrder": 15000
+  },
+  "visual": {
+    "visualType": "multiRowCard",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Líneas de Recepción"
+                }
+              },
+              "queryRef": "Medidas.Líneas de Recepción",
+              "nativeQueryRef": "Recepción (entradas)",
+              "displayName": "Recepción (entradas)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Líneas de Salida"
+                }
+              },
+              "queryRef": "Medidas.Líneas de Salida",
+              "nativeQueryRef": "Consumo en obra (salidas)",
+              "displayName": "Consumo en obra (salidas)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Registros Bajas"
+                }
+              },
+              "queryRef": "Medidas.Registros Bajas",
+              "nativeQueryRef": "Bajas",
+              "displayName": "Bajas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Registros Mal Estado"
+                }
+              },
+              "queryRef": "Medidas.Registros Mal Estado",
+              "nativeQueryRef": "Mal estado",
+              "displayName": "Mal estado"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Movimientos por proceso'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

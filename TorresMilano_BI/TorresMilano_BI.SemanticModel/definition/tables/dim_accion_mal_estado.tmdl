@@ -1,0 +1,52 @@
+/// Acción tomada con el material recibido en mal estado. La usan mal estado y residuos. Miembro -1 = No aplica (residuos que vienen de bajas).
+table dim_accion_mal_estado
+	lineageTag: ca3a6549-b003-5fdd-9165-79ec550a73de
+
+	column sk_accion_mal_estado
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e18cf38e-806a-53cf-bab5-e4b53e0e4f9e
+		summarizeBy: none
+		sourceColumn: sk_accion_mal_estado
+
+		annotation SummarizationSetBy = User
+
+	column accion_tomada
+		dataType: string
+		lineageTag: 511973d8-1d42-515f-b917-78014ec497d3
+		summarizeBy: none
+		sourceColumn: accion_tomada
+
+		annotation SummarizationSetBy = User
+
+	/// Devolución, reposición o descuento del proveedor.
+	column recupera_costo
+		dataType: boolean
+		lineageTag: 321417b8-3280-5df0-b720-1a25884cc339
+		summarizeBy: none
+		sourceColumn: recupera_costo
+
+		annotation SummarizationSetBy = User
+
+	/// Baja total o uso parcial aceptado por obra: el material no se recupera y se vuelve residuo.
+	column es_desperdicio
+		dataType: boolean
+		lineageTag: 73729e9d-1550-5c2d-99fb-26dd05f7b724
+		summarizeBy: none
+		sourceColumn: es_desperdicio
+
+		annotation SummarizationSetBy = User
+
+	partition dim_accion_mal_estado = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_dim_accion_mal_estado = Origen{[Schema = "dw", Item = "dim_accion_mal_estado"]}[Data]
+				in
+				    dw_dim_accion_mal_estado
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

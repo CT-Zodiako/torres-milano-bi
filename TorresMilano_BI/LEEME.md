@@ -1,147 +1,387 @@
-# Tablero Power BI · Torres de Milano (2021–2024)
+# Tablero Power BI · Torres de Milano (jul 2021 – oct 2024)
 
-Proyecto de Power BI (formato **PBIP**) construido sobre el modelo estrella y los CSV que genera el ETL
-(`02_ETL_Torres_Milano.ipynb`). Incluye 8 tablas, 7 relaciones, 37 medidas DAX y 6 páginas de tablero
-con el tema de colores de la Unimayor.
+Proyecto de Power BI en formato **PBIP** (modelo semántico **TMDL** + informe **PBIR**) que lee **directamente de
+PostgreSQL** la constelación de seis data marts del almacén (esquema `dw`) y los controles de la carga (esquema `stg`).
+Contiene 19 tablas, 31 relaciones, 84 medidas DAX en carpetas por data mart, un parámetro de campos, un parámetro
+Top N, 8 páginas de tablero, 1 página de obtener detalles y 1 página de información sobre herramientas, con el tema de
+colores de la Unimayor.
 
-## 1. Cómo abrirlo (5 minutos)
+> **Transparencia.** Este PBIP se generó y validó **sin Power BI Desktop** (el equipo de trabajo es macOS).
+> Se comprobó por construcción y con scripts: el modelo TMDL se deserializó sin errores con la biblioteca oficial de
+> Microsoft (TOM, `Microsoft.AnalysisServices.NetCore.retail.amd64` 19.84.1); cada `page.json` y `visual.json` valida
+> contra su `$schema` publicado; cada campo usado en el informe existe en el modelo; cada tabla y columna del modelo
+> existe en PostgreSQL con un tipo compatible, y las cifras de las medidas se reprodujeron con SQL (sección 5).
+> **No se abrió en Power BI Desktop**: la sección 8 lista lo que solo Desktop puede confirmar y la sección 7 da el
+> plan B. El mismo tablero, probado y con capturas, está en Metabase (ver documento del proyecto).
 
-1. Descomprima la carpeta **TorresMilano_BI** en `C:\TorresMilano_BI\` (así la ruta de datos queda lista).
-   Si la pone en otro lugar, cambie el parámetro en el paso 4.
-2. En Power BI Desktop (versión actualizada): **Archivo > Opciones > Características en versión preliminar**:
-   active *Formato de proyecto de Power BI (.pbip)* si aparece (en versiones recientes ya viene activo).
+## 1. Cómo abrirlo
+
+1. **PostgreSQL en marcha y cargado.** Siga `postgres/README.md`: `docker compose up -d` en la carpeta `postgres`,
+   modelo (DDL) creado y ETL ejecutado; `sql/99_pruebas.sql` debe terminar sin pruebas fallidas.
+   La base queda en `127.0.0.1:5433`, base `torres_milano`, usuario `torres`, contraseña `torres`.
+2. **Power BI Desktop actualizado** (Windows). En **Archivo > Opciones > Características en versión preliminar**
+   active, si aparecen, *Formato de proyecto de Power BI (.pbip)*, *Almacenar el modelo semántico en formato TMDL* y
+   *Almacenar informes en formato PBIR* (en versiones recientes ya vienen activas).
 3. Abra **TorresMilano_BI.pbip**.
-4. Si la carpeta no es `C:\TorresMilano_BI\datos\`: **Transformar datos > Editar parámetros > RutaDatos**
-   y escriba la ruta de la carpeta `datos` terminada en `\`.
-5. Pulse **Actualizar**. Luego **Archivo > Guardar como** si quiere también un `.pbix`.
+4. **Parámetros** (Transformar datos > Editar parámetros):
 
-## 2. Verifique que las cifras cuadren (criterio de aceptación)
+   | Parámetro | Valor por defecto | Cuándo cambiarlo |
+   |---|---|---|
+   | `Servidor` | `localhost` | Si Desktop no conecta, pruebe `127.0.0.1` (Docker publica solo en IPv4). |
+   | `Puerto` | `5433` | `5432` si levantó Docker con `TM_PG_PUERTO=5432` (lista de valores: 5433, 5432). |
+   | `BaseDatos` | `torres_milano` | No cambia. |
 
-Con los filtros vacíos, el tablero debe mostrar:
+5. **Actualizar.** Credenciales: tipo **Base de datos**, usuario `torres`, contraseña `torres`.
+   Si Desktop avisa que no puede conectarse con cifrado, acepte la conexión **sin cifrar** (el PostgreSQL de Docker
+   es local y no tiene SSL).
+6. Opcional: **Archivo > Guardar como** `.pbix`.
+
+## 2. Modelo semántico
+
+- **Origen.** Cada tabla es una consulta de importación
+  `PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos)` con navegación a `dw` o `stg`.
+  No hay CSV ni rutas de un equipo en particular. Los pesos por unidad y la clase de residuo RCD vienen de
+  `dim_material` (atributos del ETL), no de una tabla aparte.
+- **Tablas.** 8 dimensiones (`dim_fecha`, `dim_material`, `dim_ubicacion`, `dim_proveedor`, `dim_calidad`,
+  `dim_causa`, `dim_accion_mal_estado`, `dim_estado_recepcion`), 6 hechos (`fact_recepcion`, `fact_consumo_obra`,
+  `fact_baja`, `fact_mal_estado`, `fact_inventario_mensual`, `fact_residuo_rcd`), 2 tablas de control
+  (`control_etl`, `bitacora_calidad`, sin relaciones) y 3 tablas calculadas: `Medidas`, `Métrica principal`
+  (parámetro de campos) y `Top N` (parámetro de hipótesis 5–30).
+- **Relaciones.** 31, todas muchos a uno, dirección única, activas, de cada hecho a sus dimensiones conformadas
+  (las mismas 31 llaves foráneas de PostgreSQL). No hay relaciones inactivas ni de rol múltiple: ningún hecho tiene
+  dos fechas ni dos ubicaciones.
+
+  | Hecho | Dimensiones |
+  |---|---|
+  | `fact_recepcion` | fecha, material, ubicación, proveedor, estado de recepción, calidad |
+  | `fact_consumo_obra` | fecha, material, ubicación, calidad |
+  | `fact_baja` | fecha, material, ubicación, causa, calidad |
+  | `fact_mal_estado` | fecha, material, ubicación, proveedor, causa, acción, calidad |
+  | `fact_inventario_mensual` | fecha (último día del mes), material |
+  | `fact_residuo_rcd` | fecha, material, ubicación, proveedor, causa, acción, calidad |
+
+- `dim_fecha` está marcada como **tabla de fechas** (columna `fecha`); `mes_nombre` se ordena por `mes_num` y `piso`
+  por `piso_orden`. Las llaves `sk_*` y los importes de los hechos están ocultos; el modelo **no permite medidas
+  implícitas**: todo valor del informe es una medida explícita, y los cocientes usan `DIVIDE`.
+- **Medidas por carpeta** (tabla `Medidas`; la medida `Valor Top N` está en la tabla `Top N`):
+
+  | Carpeta | Medidas |
+  |---|---|
+  | Abastecimiento (5) | Valor Recibido, Cantidad Recibida, Líneas de Recepción, Recepciones Con Observaciones, % Recepciones Con Observaciones |
+  | Consumo (3) | Valor Salidas, Cantidad Salidas, Líneas de Salida |
+  | Mermas (9) | Costo Bajas, Cantidad Bajas, Registros Bajas, % Mermas, % Bajas Origen Almacén, % del Total Bajas, Pareto Causas %, Costo Bajas Top N Materiales, % Top N Materiales |
+  | Calidad proveedores (10) | Valor Mal Estado, Cantidad Mal Estado, Registros Mal Estado, Índice Mal Estado, Índice Mal Estado (eventos), Valor Mal Estado Recuperado, Devolución Efectiva, Valor Mal Estado No Recuperado, Valor Mal Estado Baja Total, Índice Mal Estado Top N Proveedores |
+  | Inventario (7) | Saldo al Cierre (unidades), Valor Saldo al Cierre, Corte del Inventario, Materiales con Saldo Negativo al Cierre, Alertas Bajo Stock al Cierre, Material-Mes con Saldo Negativo, Materiales con Saldo Negativo (algún mes) |
+  | Impacto ambiental (7) | Toneladas RCD, Toneladas RCD de Bajas, Toneladas RCD de Mal Estado, Toneladas Bajas (incl. pérdidas y robos), Toneladas Pérdidas y Robos (no RCD), Toneladas Prevenibles Almacén, Volquetas Equivalentes |
+  | Calidad del dato (18) | Movimientos, % Confianza Alta, Reg. Cantidad Atípica, Reg. Factura No Trazable, Reg. Factura Duplicada, Reg. Motivo Inconsistente, Reg. Etapa Derivada, Bajas Sin Piso, Controles ETL, Controles Conformes, Llaves Comparadas, Llaves Conciliadas, Suma Diferencias Absolutas, Kardex Conciliado, Resumen Etapas Conciliado, Resumen Torres Conciliado, Diferencia Total Conciliación, Registros Afectados (bitácora) |
+  | Comparativos (11) | Costo Desperdicio, Costo Desperdicio (sin uso parcial), Meses con Registro, Promedio Mensual Bajas, Promedio Mensual Bajas AA, Var. Promedio Mensual Bajas, Veces vs Primer Año (Promedio Mensual Bajas), Promedio Mensual Mal Estado, Promedio Mensual Mal Estado AA, Var. Promedio Mensual Mal Estado, Promedio Mensual Toneladas RCD |
+  | Títulos dinámicos (13) | Texto Año, Texto Etapa, Texto Torre, Texto Categoría, Texto Proveedor, Subtítulo Filtros, Subtítulo Abastecimiento, Título Métrica Categoría, Título Métrica Torre, Título Pareto, Título Top N Materiales, Título Top N Proveedores, Título Detalle Material |
+
+  Cada medida tiene su descripción en el modelo; `extras/medidas_DAX.txt` las lista con su fórmula.
+
+## 3. Qué responde cada página
+
+| Página | Pregunta de negocio / objetivo | Data marts |
+|---|---|---|
+| 1. Resumen ejecutivo | PN-01 impacto financiero · PN-04 · Objetivo 4 · PN-05 promedio mensual comparable | todos |
+| 2. Abastecimiento y proveedores | PN-04 índice de mal estado por proveedor, acción tomada, motivo, recibido vs. mal estado por proveedor y por material (drill-across) | Abastecimiento + Calidad de proveedores |
+| 3. Consumo y mermas | PN-02 etapa × torre, % de mermas por torre, consumo piso × torre, costo de desperdicio | Consumo + Mermas |
+| 4. Causas y materiales | PN-03 Pareto de causas, categorías (métrica elegible), motivos, Top N de materiales | Mermas |
+| 5. Evolución temporal | PN-05 promedio mensual por año y su variación comparable; costo por mes | Mermas + Calidad de proveedores |
+| 6. Inventario | Saldo semiaditivo al cierre, alertas de stock mínimo, hallazgo de saldos negativos | Inventario |
+| 7. Impacto ambiental | Objetivo 4: toneladas de RCD por clase, año, causa; RCD frente al peso total de las bajas | Impacto ambiental |
+| 8. Calidad del dato y conciliación | Banderas de calidad, controles del ETL y conciliación contra Kardex_Resumen, Resumen_Etapas y Resumen_Torres (leídos de `stg.control_etl`) | Calidad + `stg` |
+| Detalle de material (oculta) | Obtener detalles desde cualquier visual con el material: recibido, salidas, bajas, mal estado, RCD, saldo mensual y proveedores | todos |
+| Tooltip bajas (oculta) | Información al pasar el cursor por causas, categorías y torres | Mermas + Impacto ambiental |
+
+**Elementos dinámicos**
+
+- **Parámetro de campos «Métrica»** (páginas 3 y 4): cambia la métrica de los gráficos de bajas entre *Costo ($)*,
+  *Cantidad (unidades de cada material)* y *Toneladas (peso de las bajas, incl. pérdidas y robos)*. Arranca en Costo.
+- **Parámetro Top N** (páginas 2 y 4): 5 a 30; controla el ranking de proveedores por índice de mal estado y la tabla
+  de materiales con mayor costo de bajas. Sin selección vale 10.
+- **Títulos dinámicos**: la línea «Selección» de cada página y los títulos de los gráficos de métrica, Pareto, Top N
+  y detalle cambian con los filtros.
+- **Segmentaciones sincronizadas**: Año, Etapa, Torre, Categoría, Métrica y Top N se sincronizan entre las páginas
+  donde aparecen; Proveedor solo en la página 2 (es la única con hechos que tienen proveedor y que no mezclan
+  bajas, que no tienen proveedor).
+- **Obtener detalles**: clic derecho sobre un material (páginas 2, 4 y 6) > *Obtener detalles* > *Detalle de material*;
+  el botón «Atrás» vuelve a la página de origen.
+- **Información sobre herramientas**: los gráficos de causas, categorías, motivos y torres muestran la página
+  «Tooltip bajas» (costo, registros, promedio mensual y RCD de bajas del elemento).
+- No se incluyeron **marcadores**: su formato PBIR no se pudo validar sin Desktop.
+
+## 4. Decisiones de diseño que conviene explicar en la sustentación
+
+- **Constelación.** Seis procesos con dimensiones conformadas; las medidas que cruzan procesos (drill-across) se
+  calculan por separado en cada hecho y se combinan sobre las dimensiones comunes: % Mermas (bajas ÷ salidas),
+  Índice Mal Estado (mal estado ÷ recepción), Costo Desperdicio (bajas + mal estado no recuperado).
+- **Índice de mal estado.** Reemplaza a la antigua «tasa de devolución»: mide el valor que **llega** en mal estado
+  frente al valor recibido (22,1 %), no lo que se devuelve. Su versión por número de eventos es 18,4 % (700 de
+  3.800 líneas). Lo que de verdad se recupera (devolución, reposición o descuento) es la **Devolución Efectiva**:
+  69,6 % del valor en mal estado.
+- **Costo de desperdicio** = costo de bajas + mal estado no recuperado (baja total + uso parcial aceptado por obra)
+  = $ 2.596.186.336. La variante **sin uso parcial** (solo baja total) = $ 2.051.449.636, porque en el uso parcial
+  la obra aprovecha una parte del material.
+- **Toneladas, sin confusiones.** *Toneladas RCD* = 741,1 t de residuo físico = 466,9 t de **RCD de bajas**
+  (sin pérdidas ni robos) + 274,2 t de **mal estado no recuperado**. *Toneladas Bajas (incl. pérdidas y robos)* =
+  601,5 t es el **peso de todas las bajas** y **no es RCD**: 601,5 = 466,9 + 134,6 t de pérdidas y robos, que salen
+  de la obra y no quedan como residuo. La página 7 lo muestra en una tarjeta aparte con ese desglose.
+  Los kg por unidad (`dim_material.peso_kg_unidad`) son valores de referencia aproximados: valídenlos con fichas
+  técnicas o con el almacenista.
+- **Tiempo comparable.** 2021 (jul–dic, 6 meses), 2022 (ene–ago, 8), 2023 (12) y 2024 (ene, feb y jul–oct, 6)
+  tienen distinto número de meses, así que **no hay variación interanual sobre totales**: se compara el
+  **promedio mensual** (costo ÷ meses con al menos un movimiento) y su variación frente al año anterior.
+- **Inventario semiaditivo.** El saldo se suma entre materiales pero no entre meses: las medidas toman el último mes
+  con snapshot del periodo (`LASTNONBLANK`). La fuente no trae saldo inicial: el saldo es el acumulado desde jul 2021
+  y por eso aparecen **1.319 combinaciones material-mes con saldo negativo en 100 de los 114 materiales**; se marcan,
+  no se inventa un saldo inicial. Al corte (oct 2024) ningún material queda en negativo y 31 están bajo el stock mínimo.
+- **Conciliación con datos, no con texto.** La página 8 lee `stg.control_etl`: Kardex_Resumen 114 / 114 materiales,
+  Resumen_Etapas 4 / 4 filas, Resumen_Torres 7 / 7 filas (incluida la fila TOTAL), diferencia total 0.
+- **Piso.** Las 1.000 bajas no registran piso: el mapa piso × torre usa las salidas a obra.
+
+## 5. Valores esperados (criterio de aceptación)
+
+Con los filtros vacíos. Reproducidos con SQL sobre PostgreSQL (`extras/consultas_equivalentes_medidas.sql`).
 
 | Medida | Valor esperado |
 |---|---|
 | Costo Bajas | $ 1.099.574.450 |
 | % Mermas | 5,7 % |
 | Valor Mal Estado | $ 4.930.346.924 |
-| Tasa Devolución | 22,1 % |
+| Índice Mal Estado | 22,1 % |
+| Índice Mal Estado (eventos) | 18,4 % |
 | % Bajas Origen Almacén | 80,6 % |
-| Toneladas RCD Estimadas | 741,1 t |
-| Movimientos | 20.000 (3.800 entradas · 14.500 salidas · 1.000 bajas · 700 mal estado) |
+| Toneladas RCD | 741,1 t |
+| Movimientos | 20.000 (3.800 recepción · 14.500 consumo · 1.000 bajas · 700 mal estado) |
 | % Confianza Alta | 89,5 % |
-| Reg. Cantidad Atípica / Factura No Trazable | 1.343 / 698 |
+| Reg. Cantidad Atípica / Reg. Factura No Trazable | 1.343 / 698 |
+| Reg. Factura Duplicada / Motivo Inconsistente / Etapa Derivada | 12 / 201 / 700 |
+| Valor Recibido / Valor Salidas | $ 22.260.943.735 / $ 19.235.416.493 |
+| Recepciones Con Observaciones | 257 (6,8 %) |
+| Devolución Efectiva | 69,6 % ($ 3.433.735.038 recuperados) |
+| Valor Mal Estado No Recuperado | $ 1.496.611.886 (baja total $ 951.875.186 + uso parcial $ 544.736.700) |
+| Costo Desperdicio | $ 2.596.186.336 |
+| Costo Desperdicio (sin uso parcial) | $ 2.051.449.636 |
+| Toneladas RCD de Bajas / de Mal Estado | 466,9 t / 274,2 t |
+| Toneladas Bajas (incl. pérdidas y robos) / Pérdidas y Robos (no RCD) | 601,5 t / 134,6 t |
+| Toneladas Prevenibles Almacén / Volquetas Equivalentes | 531,7 t / 74 |
+| Meses con Registro | 32 |
+| Promedio Mensual Bajas 2021 · 2022 · 2023 · 2024 | $ 16,0 M · $ 28,0 M · $ 31,3 M · $ 67,4 M |
+| Var. Promedio Mensual Bajas 2022 · 2023 · 2024 | +75,5 % · +11,6 % · +115,5 % |
+| Veces vs Primer Año (2024) | 4,2 × |
+| Promedio Mensual Mal Estado 2021 · 2022 · 2023 · 2024 | $ 91,5 M · $ 103,2 M · $ 94,2 M · $ 404,3 M |
+| Promedio Mensual Toneladas RCD | 23,2 t |
+| Valor Saldo al Cierre (corte oct 2024) | $ 1.994.058.150 |
+| Alertas Bajo Stock al Cierre / Materiales con Saldo Negativo al Cierre | 31 / 0 (en dic 2021, 2022 y 2023: 35, 37 y 33 negativos) |
+| Material-Mes con Saldo Negativo / Materiales con Saldo Negativo (algún mes) | 1.319 / 100 |
+| Kardex Conciliado · Resumen Etapas · Resumen Torres | 114 / 114 · 4 / 4 · 7 / 7 |
+| Diferencia Total Conciliación | 0 |
+| Controles ETL / Controles Conformes | 1.271 / 1.271 |
 
-## 3. Qué responde cada página
+## 6. Archivos
 
-| Página | Pregunta de negocio / objetivo |
+| Ruta | Contenido |
 |---|---|
-| 1. Resumen | PN-01 impacto financiero · PN-05 evolución mensual y promedio mensual comparable |
-| 2. Bajas y mermas | PN-03 Pareto de causas, categorías, motivos y materiales |
-| 3. Torres y etapas | PN-02 etapa × torre, % de mermas por torre, consumo torre × piso |
-| 4. Proveedores | PN-04 tasa de devolución, motivos, acción tomada y % recuperado |
-| 5. Impacto ambiental | Objetivo 4: toneladas de RCD estimadas y prevenibles |
-| 6. Calidad del dato | Control: banderas de la dimensión de calidad y conciliación |
+| `TorresMilano_BI.pbip` | Abre el proyecto |
+| `TorresMilano_BI.SemanticModel/definition/` | Modelo TMDL: `expressions.tmdl` (parámetros), `relationships.tmdl`, `tables/*.tmdl` |
+| `TorresMilano_BI.Report/definition/pages/` | Páginas y visuales PBIR |
+| `extras/medidas_DAX.txt` | Las 84 medidas con carpeta, descripción y fórmula (para copiar una a una) |
+| `extras/medidas_vista_TMDL.tmdl` | Script para la vista TMDL: crea `Medidas`, `Top N` y `Métrica principal` |
+| `extras/consultas_equivalentes_medidas.sql` | SQL que reproduce los valores de la sección 5 |
+| `extras/TemaUnimayor.json` | Tema de colores |
 
-## 4. Decisiones de diseño que conviene explicar en la sustentación
+## 7. Plan B: si el .pbip no abre
 
-- **Variación interanual comparable.** 2021 (jul–dic), 2022 (ene–ago) y 2024 (ene, feb y jul–oct: 6 meses) son periodos parciales.
-  Por eso, además de `Var. Interanual`, existe `Promedio Mensual Bajas` y `Var. Promedio Mensual`.
-- **Toneladas de RCD.** `Toneladas RCD Estimadas` = (bajas por daño, deterioro, merma, rotura y vencimiento
-  + material en mal estado que no se recuperó) × kg por unidad. **Se excluyen pérdidas y robos** (no generan residuo en obra).
-  Los kg por unidad están en `datos\factor_peso_material.csv` y son **valores de referencia aproximados**:
-  valídenlos con fichas técnicas o con el almacenista, edítenlos en el CSV y actualicen.
-- **Mapa torre × piso.** Las 1.000 bajas no tienen piso registrado; el mapa usa las salidas a obra
-  y la tarjeta `Bajas Sin Piso` documenta la limitación (recomendación: registrar el piso en cada baja).
-- **Tabla `factor_peso_material`** se relaciona con la tabla de hechos por `sk_material`; no altera el modelo estrella del ETL.
+1. Informe en blanco > **Obtener datos > Base de datos PostgreSQL**: servidor `localhost:5433` (o `127.0.0.1:5433`),
+   base `torres_milano`, modo **Importar**; credenciales de base de datos `torres` / `torres`.
+2. Seleccione las 14 tablas de `dw` y `stg.control_etl` y `stg.bitacora_calidad`. En Transformar datos, renombre
+   cada consulta quitando el prefijo del esquema (por ejemplo `dw fact_baja` → `fact_baja`) y cargue.
+3. **Vista de modelo**: verifique o cree las 31 relaciones de la sección 2 (muchos a uno, dirección única, de
+   `fact_*[sk_*]` a la dimensión con la misma llave). Marque `dim_fecha` como tabla de fechas (columna `fecha`);
+   ordene `mes_nombre` por `mes_num` y `piso` por `piso_orden`.
+4. **Vista TMDL**: pegue el contenido de `extras/medidas_vista_TMDL.tmdl` y pulse **Aplicar** (crea la tabla
+   `Medidas` con 83 medidas, el parámetro `Top N` con su medida y el parámetro de campos `Métrica principal`).
+   También puede crear las medidas una por una desde `extras/medidas_DAX.txt`.
+5. **Vista > Temas > Buscar temas**: cargue `extras/TemaUnimayor.json`.
+6. Construya las páginas con la especificación de la sección 9 (lienzo 1280 × 720).
 
-## 5. Plan B: si el .pbip no abre
+## 8. Lo que no se pudo verificar sin Power BI Desktop
 
-El formato PBIP se generó fuera de Power BI Desktop y no se pudo probar allí. Si muestra un error:
+- **DAX**: las fórmulas no se ejecutaron en el motor de Power BI; se revisaron las referencias (tablas, columnas y
+  medidas existen) y la lógica se reprodujo en SQL con los mismos resultados (sección 5).
+- **Parámetro de campos**: la definición TMDL sigue el formato que genera Desktop (`NAMEOF`, `ParameterMetadata`
+  versión 3) y los visuales lo referencian como columna; falta confirmar que Desktop expanda los campos al abrir y
+  que la segmentación arranque en *Costo ($)*.
+- **Formato de visuales**: el esquema PBIR no valida el contenido de `objects` (unidades de las tarjetas, etiquetas,
+  título dinámico, información sobre herramientas, botón «Atrás», selección por defecto de la segmentación).
+- **Página de obtener detalles y de información sobre herramientas**: `pageBinding` y filtros validan contra el
+  esquema; falta confirmar su comportamiento en Desktop.
+- **Conexión**: el conector PostgreSQL de Desktop y su aviso de cifrado (paso 5 de la sección 1).
 
-1. Nuevo informe en blanco > **Obtener datos > Texto/CSV**: cargue los 8 CSV de la carpeta `datos`.
-2. **Vista de modelo**: cree las relaciones (muchos a uno, dirección única), todas desde `fact_movimiento_almacen`:
-   `sk_fecha → dim_fecha`, `sk_material → dim_material`, `sk_ubicacion → dim_ubicacion`, `sk_proveedor → dim_proveedor`,
-   `sk_tipo_movimiento → dim_tipo_movimiento`, `sk_calidad → dim_calidad`, `sk_material → factor_peso_material`.
-3. Marque `dim_fecha` como tabla de fechas (columna `fecha`). Ordene `mes_nombre` por `mes_num` y `piso` por `piso_orden`.
-4. **Vista TMDL**: pegue el contenido de `extras\medidas_vista_TMDL.tmdl` y pulse **Aplicar** (crea las 37 medidas).
-   También puede copiar una por una desde `extras\medidas_DAX.txt`.
-5. **Vista > Temas > Buscar temas**: cargue `extras\TemaUnimayor.json`.
-6. Construya las páginas con la especificación de la sección 6 (lienzo 1280 × 720).
+## 9. Especificación de las páginas
 
-## 6. Especificación de las páginas
+### 1. Resumen ejecutivo
 
-### 1. Resumen
+- **Cuadro de texto**: Resumen ejecutivo · Almacén Torres de Milano / PN-01 impacto financiero · PN-04 calidad de proveedores · Objetivo 4 RCD · PN-05 evolución comparable
+- **Tarjeta** → Campos: [Subtítulo Filtros] «Selección»
+- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha[anio] «Año» (sincronizada «Año»)
+- **Segmentación (lista desplegable)** «Etapa constructiva» → Campos: dim_ubicacion[etapa_constructiva] «Etapa constructiva» (sincronizada «Etapa»)
+- **Tarjeta** → Campos: [Costo Bajas] «Costo de bajas»
+- **Tarjeta** → Campos: [% Mermas] «% mermas (bajas / salidas)»
+- **Tarjeta** → Campos: [Valor Mal Estado] «Valor en mal estado»
+- **Tarjeta** → Campos: [Índice Mal Estado] «Índice mal estado (valor)»
+- **Tarjeta** → Campos: [Costo Desperdicio] «Costo de desperdicio»
+- **Tarjeta** → Campos: [% Bajas Origen Almacén] «% bajas origen almacén»
+- **Tarjeta** → Campos: [Toneladas RCD] «RCD estimados (t)»
+- **Columnas agrupadas** «Promedio mensual de bajas por año (comparable: costo ÷ meses con registro)» → Eje: dim_fecha[anio] «Año» · Valores: [Promedio Mensual Bajas] «Promedio mensual de bajas»
+- **Barras agrupadas** «Costo de bajas por causa agrupada» → Eje: dim_causa[causa_agrupada] «Causa agrupada» · Valores: [Costo Bajas] «Costo de bajas» (tooltip: página «Tooltip bajas»)
+- **Columnas apiladas** «Costo de desperdicio por año: bajas + mal estado no recuperado» → Eje: dim_fecha[anio] «Año» · Valores: [Costo Bajas] «Costo de bajas», [Valor Mal Estado No Recuperado] «Mal estado no recuperado»
+- **Barras agrupadas** «Costo de bajas por torre o zona» → Eje: dim_ubicacion[torre_zona] «Torre o zona» · Valores: [Costo Bajas] «Costo de bajas» (tooltip: página «Tooltip bajas»)
 
-- **Cuadro de texto**: Mermas del almacén · Torres de Milano 2021–2024 PN-01 Volumen e impacto financiero · PN-05 Evolución en el tiempo
-- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha.anio
-- **Segmentación (lista desplegable)** «Etapa» → Campos: dim_ubicacion.etapa_constructiva
-- **Tarjeta** → Campos: [Costo Bajas]
-- **Tarjeta** → Campos: [% Mermas]
-- **Tarjeta** → Campos: [Valor Mal Estado]
-- **Tarjeta** → Campos: [Tasa Devolución]
-- **Tarjeta** → Campos: [% Bajas Origen Almacén]
-- **Tarjeta** → Campos: [Toneladas RCD Estimadas]
-- **Gráfico de columnas agrupadas** «PN-05 · Costo de bajas por mes» → Eje: dim_fecha.anio_mes · Valores/Eje Y: [Costo Bajas]
-- **Gráfico de columnas agrupadas** «Promedio mensual de bajas por año (comparable)» → Eje: dim_fecha.anio · Valores/Eje Y: [Promedio Mensual Bajas]
-- **Gráfico de barras agrupadas** «Costo de bajas por causa» → Eje: dim_tipo_movimiento.causa_agrupada · Valores/Eje Y: [Costo Bajas]
-- **Gráfico de barras agrupadas** «Costo de bajas por torre o zona» → Eje: dim_ubicacion.torre_zona · Valores/Eje Y: [Costo Bajas]
+### 2. Abastecimiento y proveedores
 
-### 2. Bajas y mermas
+- **Cuadro de texto**: Abastecimiento y proveedores / PN-04 · Recibido vs. mal estado por proveedor y material (drill-across)
+- **Tarjeta** → Campos: [Subtítulo Abastecimiento] «Selección»
+- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha[anio] «Año» (sincronizada «Año»)
+- **Segmentación (lista desplegable)** «Etapa constructiva» → Campos: dim_ubicacion[etapa_constructiva] «Etapa constructiva» (sincronizada «Etapa»)
+- **Segmentación (lista desplegable)** «Proveedor» → Campos: dim_proveedor[nombre_proveedor] «Proveedor» (sincronizada «Proveedor»)
+- **Segmentación (lista desplegable)** «Categoría de material» → Campos: dim_material[categoria] «Categoría de material» (sincronizada «Categoría»)
+- **Segmentación (lista desplegable)** «Top N» → Campos: Top N[Top N] (sincronizada «TopN»)
+- **Tarjeta** → Campos: [Valor Recibido] «Valor recibido»
+- **Tarjeta** → Campos: [Valor Mal Estado] «Valor en mal estado»
+- **Tarjeta** → Campos: [Índice Mal Estado] «Índice mal estado (valor)»
+- **Tarjeta** → Campos: [Índice Mal Estado (eventos)] «Índice mal estado (eventos)»
+- **Tarjeta** → Campos: [Devolución Efectiva] «Devolución efectiva»
+- **Tarjeta** → Campos: [% Recepciones Con Observaciones] «Recepciones con observaciones»
+- **Barras agrupadas** título dinámico = [Título Top N Proveedores] → Eje: dim_proveedor[nombre_proveedor] «Proveedor» · Valores: [Índice Mal Estado Top N Proveedores] «Índice de mal estado»
+- **Tabla** «Recibido vs. mal estado por proveedor» → Campos: dim_proveedor[nombre_proveedor] «Proveedor», [Valor Recibido] «Recibido», [Valor Mal Estado] «Mal estado», [Índice Mal Estado] «Índice», [Registros Mal Estado] «Eventos», [Devolución Efectiva] «Devolución efectiva»
+- **Anillo** «Acción tomada con el material en mal estado» → Eje: dim_accion_mal_estado[accion_tomada] «Acción tomada» · Valores: [Valor Mal Estado] «Valor en mal estado»
+- **Barras agrupadas** «Valor en mal estado por motivo» → Eje: dim_causa[motivo_detalle] «Motivo» · Valores: [Valor Mal Estado] «Valor en mal estado»
+- **Tabla** «Recibido vs. mal estado por material» → Campos: dim_material[nombre_material] «Material», [Valor Recibido] «Recibido», [Valor Mal Estado] «Mal estado», [Índice Mal Estado] «Índice»
 
-- **Cuadro de texto**: Bajas y mermas: ¿por qué se pierde el material? PN-03 Categorías y causas con mayor vencimiento o daño
-- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha.anio
-- **Segmentación (lista desplegable)** «Etapa» → Campos: dim_ubicacion.etapa_constructiva
-- **Gráfico de líneas y columnas agrupadas** «Pareto de causas de baja (costo y % acumulado)» → Eje: dim_tipo_movimiento.causa_agrupada · Valores/Eje Y: [Costo Bajas] · Valores de línea: [Pareto Causas %]
-- **Gráfico de barras agrupadas** «Costo de bajas por categoría de material» → Eje: dim_material.categoria · Valores/Eje Y: [Costo Bajas]
-- **Gráfico de barras agrupadas** «Costo de bajas por motivo» → Eje: dim_tipo_movimiento.motivo_detalle · Valores/Eje Y: [Costo Bajas]
-- **Tabla** «Materiales con mayor costo de bajas» → Campos: dim_material.nombre_material, dim_material.categoria, [Registros Bajas], [Costo Bajas], [% del Total Bajas]
+### 3. Consumo y mermas
 
-### 3. Torres y etapas
+- **Cuadro de texto**: Consumo y mermas por etapa, torre y piso / PN-02 · ¿Dónde se concentra el desperdicio?
+- **Tarjeta** → Campos: [Subtítulo Filtros] «Selección»
+- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha[anio] «Año» (sincronizada «Año»)
+- **Segmentación (lista desplegable)** «Etapa constructiva» → Campos: dim_ubicacion[etapa_constructiva] «Etapa constructiva» (sincronizada «Etapa»)
+- **Segmentación (lista desplegable)** «Torre o zona» → Campos: dim_ubicacion[torre_zona] «Torre o zona» (sincronizada «Torre»)
+- **Segmentación (lista desplegable)** «Categoría de material» → Campos: dim_material[categoria] «Categoría de material» (sincronizada «Categoría»)
+- **Segmentación (lista desplegable)** «Métrica» → Campos: Métrica principal[Métrica principal] «Métrica» (sincronizada «Métrica»)
+- **Tarjeta** → Campos: [Valor Salidas] «Valor de las salidas a obra»
+- **Tarjeta** → Campos: [Costo Bajas] «Costo de bajas»
+- **Tarjeta** → Campos: [% Mermas] «% mermas (bajas / salidas)»
+- **Tarjeta** → Campos: [Registros Bajas] «Registros de baja»
+- **Tarjeta** → Campos: [Costo Desperdicio] «Costo de desperdicio»
+- **Tarjeta** → Campos: [Costo Desperdicio (sin uso parcial)] «Desperdicio sin uso parcial»
+- **Matriz** «Costo de bajas: etapa × torre o zona» → Filas: dim_ubicacion[etapa_constructiva] «Etapa» · Campos: [Costo Bajas] «Costo de bajas» · Columnas: dim_ubicacion[torre_zona] «Torre o zona»
+- **Barras agrupadas** «% de mermas por torre o zona (costo de bajas ÷ valor de salidas)» → Eje: dim_ubicacion[torre_zona] «Torre o zona» · Valores: [% Mermas] «% de mermas»
+- **Matriz** «Consumo (salidas a obra) por piso × torre · las bajas no registran piso» → Filas: dim_ubicacion[piso] «Piso» · Campos: [Valor Salidas] «Valor de salidas» · Columnas: dim_ubicacion[torre_zona] «Torre o zona»
+- **Barras agrupadas** título dinámico = [Título Métrica Torre] → Eje: dim_ubicacion[torre_zona] «Torre o zona» · Valores: Métrica principal[Métrica principal] «Métrica» (tooltip: página «Tooltip bajas»)
 
-- **Cuadro de texto**: Torres y etapas: ¿dónde se concentra el desperdicio? PN-02 Concentración por etapa constructiva, torre y piso
-- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha.anio
-- **Segmentación (lista desplegable)** «Etapa» → Campos: dim_ubicacion.etapa_constructiva
-- **Matriz** «Costo de bajas: etapa × torre o zona» → Filas: dim_ubicacion.etapa_constructiva · Columnas: dim_ubicacion.torre_zona · Campos: [Costo Bajas]
-- **Gráfico de barras agrupadas** «% de mermas por torre (bajas / salidas)» → Eje: dim_ubicacion.torre_zona · Valores/Eje Y: [% Mermas]
-- **Matriz** «Consumo (salidas a obra) por torre × piso» → Filas: dim_ubicacion.piso · Columnas: dim_ubicacion.torre_zona · Campos: [Valor Salidas]
-- **Tarjeta** → Campos: [Bajas Sin Piso]
-- **Tarjeta** → Campos: [Registros Bajas]
-- **Cuadro de texto**: Nota de calidad del dato Las bajas no tienen piso registrado (Sin registro / No aplica), por eso el mapa torre × piso se construye con las salidas a obra. Recom…
+### 4. Causas y materiales
 
-### 4. Proveedores
+- **Cuadro de texto**: Causas y materiales de las bajas / PN-03 · Pareto de causas, categorías y materiales con mayor costo
+- **Tarjeta** → Campos: [Subtítulo Filtros] «Selección»
+- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha[anio] «Año» (sincronizada «Año»)
+- **Segmentación (lista desplegable)** «Etapa constructiva» → Campos: dim_ubicacion[etapa_constructiva] «Etapa constructiva» (sincronizada «Etapa»)
+- **Segmentación (lista desplegable)** «Categoría de material» → Campos: dim_material[categoria] «Categoría de material» (sincronizada «Categoría»)
+- **Segmentación (lista desplegable)** «Métrica» → Campos: Métrica principal[Métrica principal] «Métrica» (sincronizada «Métrica»)
+- **Segmentación (lista desplegable)** «Top N» → Campos: Top N[Top N] (sincronizada «TopN»)
+- **Líneas y columnas agrupadas** título dinámico = [Título Pareto] → Eje: dim_causa[causa_agrupada] «Causa agrupada» · Valores: [Costo Bajas] «Costo de bajas» · Línea: [Pareto Causas %] «% acumulado» (tooltip: página «Tooltip bajas»)
+- **Barras agrupadas** título dinámico = [Título Métrica Categoría] → Eje: dim_material[categoria] «Categoría» · Valores: Métrica principal[Métrica principal] «Métrica» (tooltip: página «Tooltip bajas»)
+- **Barras agrupadas** «Costo de bajas por motivo» → Eje: dim_causa[motivo_detalle] «Motivo» · Valores: [Costo Bajas] «Costo de bajas» (tooltip: página «Tooltip bajas»)
+- **Tabla** título dinámico = [Título Top N Materiales] → Campos: dim_material[nombre_material] «Material», dim_material[categoria] «Categoría», [Costo Bajas Top N Materiales] «Costo de bajas», [% Top N Materiales] «% del total»
 
-- **Cuadro de texto**: Proveedores: ¿quién entrega material en mal estado? PN-04 Tasa de devolución por defectos o empaques en mal estado
-- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha.anio
-- **Segmentación (lista desplegable)** «Etapa» → Campos: dim_ubicacion.etapa_constructiva
-- **Gráfico de barras agrupadas** «Tasa de devolución por proveedor (mal estado / entradas)» → Eje: dim_proveedor.nombre_proveedor · Valores/Eje Y: [Tasa Devolución]
-- **Gráfico de barras agrupadas** «Valor en mal estado por motivo» → Eje: dim_tipo_movimiento.motivo_detalle · Valores/Eje Y: [Valor Mal Estado]
-- **Tabla** «Detalle por proveedor» → Campos: dim_proveedor.nombre_proveedor, dim_proveedor.ciudad, [Valor Entradas], [Valor Mal Estado], [Tasa Devolución], [Registros Mal Estado], [% Mal Estado Recuperado]
-- **Gráfico de anillos** «Acción tomada con el material en mal estado» → Eje: dim_tipo_movimiento.accion_tomada · Valores/Eje Y: [Valor Mal Estado]
+### 5. Evolución temporal
 
-### 5. Impacto ambiental
+- **Cuadro de texto**: Evolución temporal comparable / PN-05 · Años con meses parciales: se compara el promedio mensual (costo ÷ meses con registro), no el total anual
+- **Tarjeta** → Campos: [Subtítulo Filtros] «Selección»
+- **Segmentación (lista desplegable)** «Etapa constructiva» → Campos: dim_ubicacion[etapa_constructiva] «Etapa constructiva» (sincronizada «Etapa»)
+- **Segmentación (lista desplegable)** «Torre o zona» → Campos: dim_ubicacion[torre_zona] «Torre o zona» (sincronizada «Torre»)
+- **Segmentación (lista desplegable)** «Categoría de material» → Campos: dim_material[categoria] «Categoría de material» (sincronizada «Categoría»)
+- **Columnas agrupadas** «Promedio mensual de bajas por año» → Eje: dim_fecha[anio] «Año» · Valores: [Promedio Mensual Bajas] «Promedio mensual de bajas»
+- **Columnas agrupadas** «Promedio mensual del valor recibido en mal estado por año» → Eje: dim_fecha[anio] «Año» · Valores: [Promedio Mensual Mal Estado] «Promedio mensual en mal estado»
+- **Líneas** «Costo de bajas por mes (solo meses con registro)» → Eje: dim_fecha[anio_mes] «Mes» · Valores: [Costo Bajas] «Costo de bajas»
+- **Tabla** «Promedio mensual de bajas: variación comparable» → Campos: dim_fecha[anio] «Año», [Meses con Registro] «Meses», [Promedio Mensual Bajas] «Promedio mensual», [Var. Promedio Mensual Bajas] «Var. vs año anterior», [Veces vs Primer Año (Promedio Mensual Bajas)] «Veces vs 2021», [Var. Promedio Mensual Mal Estado] «Var. mal estado»
 
-- **Cuadro de texto**: Impacto ambiental: RCD estimados Objetivo 4 · Prevención en el origen (Resolución 0472 de 2017)
-- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha.anio
-- **Segmentación (lista desplegable)** «Etapa» → Campos: dim_ubicacion.etapa_constructiva
-- **Tarjeta** → Campos: [Toneladas RCD Estimadas]
-- **Tarjeta** → Campos: [Toneladas Prevenibles Almacén]
-- **Tarjeta** → Campos: [Volquetas Equivalentes]
-- **Tarjeta** → Campos: [Toneladas Bajas]
-- **Gráfico de barras agrupadas** «Toneladas de RCD estimadas por categoría» → Eje: dim_material.categoria · Valores/Eje Y: [Toneladas RCD Estimadas]
-- **Gráfico de columnas agrupadas** «Toneladas de RCD estimadas por año» → Eje: dim_fecha.anio · Valores/Eje Y: [Toneladas RCD Estimadas]
-- **Cuadro de texto**: ¿Cómo se calcula? Toneladas RCD = (bajas por daño, deterioro, merma, rotura y vencimiento + material en mal estado no recuperado) × kg por unidad. Se excluyen p…
+### 6. Inventario
 
-### 6. Calidad del dato
+- **Cuadro de texto**: Inventario mensual (snapshot) / Saldo semiaditivo al cierre · La fuente no trae saldo inicial: los saldos negativos lo evidencian (se marcan, no se inventan)
+- **Tarjeta** → Campos: [Subtítulo Filtros] «Selección»
+- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha[anio] «Año» (sincronizada «Año»)
+- **Segmentación (lista desplegable)** «Categoría de material» → Campos: dim_material[categoria] «Categoría de material» (sincronizada «Categoría»)
+- **Segmentación (lista desplegable)** «Material» → Campos: dim_material[nombre_material] «Material» (sincronizada «Material»)
+- **Tarjeta** → Campos: [Corte del Inventario] «Mes de corte»
+- **Tarjeta** → Campos: [Valor Saldo al Cierre] «Valor del saldo al cierre»
+- **Tarjeta** → Campos: [Alertas Bajo Stock al Cierre] «Bajo stock mínimo al cierre»
+- **Tarjeta** → Campos: [Materiales con Saldo Negativo al Cierre] «Materiales negativos al cierre»
+- **Tarjeta** → Campos: [Materiales con Saldo Negativo (algún mes)] «Materiales negativos alguna vez»
+- **Tarjeta** → Campos: [Material-Mes con Saldo Negativo] «Meses-material negativos»
+- **Líneas** «Valor del saldo al cierre de cada mes» → Eje: dim_fecha[anio_mes] «Mes» · Valores: [Valor Saldo al Cierre] «Valor del saldo al cierre»
+- **Columnas agrupadas** «Materiales con saldo negativo por mes» → Eje: dim_fecha[anio_mes] «Mes» · Valores: [Material-Mes con Saldo Negativo] «Materiales con saldo negativo»
+- **Tabla** «Saldo al cierre por material» → Campos: dim_material[codigo_material] «Código», dim_material[nombre_material] «Material», dim_material[unidad_medida] «Unidad», dim_material[stock_minimo] «Stock mínimo», [Saldo al Cierre (unidades)] «Saldo al cierre», [Valor Saldo al Cierre] «Valor al cierre», [Material-Mes con Saldo Negativo] «Meses con saldo negativo»
 
-- **Cuadro de texto**: Calidad del dato y conciliación Control · Ningún registro se excluye: los problemas se marcan en dim_calidad
-- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha.anio
-- **Segmentación (lista desplegable)** «Etapa» → Campos: dim_ubicacion.etapa_constructiva
-- **Tarjeta** → Campos: [Movimientos]
-- **Tarjeta** → Campos: [% Confianza Alta]
-- **Tarjeta** → Campos: [Reg. Cantidad Atípica]
-- **Tarjeta** → Campos: [Reg. Factura No Trazable]
-- **Tarjeta de varias filas** «Registros marcados por regla» → Campos: [Reg. Cantidad Atípica], [Reg. Factura No Trazable], [Reg. Factura Duplicada], [Reg. Motivo Inconsistente], [Reg. Etapa Derivada], [Bajas Sin Piso]
-- **Gráfico de anillos** «Movimientos por nivel de confianza» → Eje: dim_calidad.nivel_confianza · Valores/Eje Y: [Movimientos]
-- **Gráfico de columnas agrupadas** «Movimientos cargados por clase» → Eje: dim_tipo_movimiento.clase · Valores/Eje Y: [Movimientos]
-- **Cuadro de texto**: Conciliación de la carga (cuaderno 02_ETL) ✔ Filas por tipo: 3 800 entradas · 14 500 salidas · 1 000 bajas · 700 mal estado     ✔ Resumen_Torres: diferencia 0 e…
+### 7. Impacto ambiental
+
+- **Cuadro de texto**: Impacto ambiental: RCD estimados / Objetivo 4 · Prevención en el origen (Resolución 0472 de 2017)
+- **Tarjeta** → Campos: [Subtítulo Filtros] «Selección»
+- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha[anio] «Año» (sincronizada «Año»)
+- **Segmentación (lista desplegable)** «Etapa constructiva» → Campos: dim_ubicacion[etapa_constructiva] «Etapa constructiva» (sincronizada «Etapa»)
+- **Segmentación (lista desplegable)** «Categoría de material» → Campos: dim_material[categoria] «Categoría de material» (sincronizada «Categoría»)
+- **Tarjeta** → Campos: [Toneladas RCD] «RCD totales (t)»
+- **Tarjeta** → Campos: [Toneladas RCD de Bajas] «RCD de bajas (t)»
+- **Tarjeta** → Campos: [Toneladas RCD de Mal Estado] «RCD mal estado no recuperado (t)»
+- **Tarjeta** → Campos: [Toneladas Prevenibles Almacén] «RCD prevenibles (t)»
+- **Tarjeta** → Campos: [Volquetas Equivalentes] «Volquetas equivalentes (≈10 t)»
+- **Tarjeta** → Campos: [Promedio Mensual Toneladas RCD] «RCD promedio mensual (t)»
+- **Barras agrupadas** «Toneladas de RCD por clase de residuo» → Eje: dim_material[categoria_residuo_rcd] «Clase de residuo (Res. 0472)» · Valores: [Toneladas RCD]
+- **Columnas apiladas** «Toneladas de RCD por año y origen» → Eje: dim_fecha[anio] «Año» · Valores: [Toneladas RCD de Bajas] «RCD de bajas», [Toneladas RCD de Mal Estado] «RCD de mal estado»
+- **Barras agrupadas** «Toneladas de RCD por causa agrupada» → Eje: dim_causa[causa_agrupada] «Causa agrupada» · Valores: [Toneladas RCD]
+- **Tarjeta de varias filas** «Bajas: RCD frente al peso total (no confundir)» → Campos: [Toneladas RCD de Bajas] «RCD de bajas (t): sin pérdidas ni robos», [Toneladas Pérdidas y Robos (no RCD)] «Pérdidas y robos (t): no son RCD», [Toneladas Bajas (incl. pérdidas y robos)] «Peso de todas las bajas (t), incl. pérdidas y robos»
+- **Cuadro de texto**: ¿Cómo se calcula? / RCD = residuo físico que queda en obra: bajas por daño, deterioro, merma, rotura y vencimiento + material en mal estado no recuperado (baja total o uso parcial), multiplicados por el peso por unidad de cada material. / Las pérdidas y los robos no generan residuo en obra: por eso el peso de todas las bajas es mayor que el RCD de bajas. / Los pesos por unidad son valores de referencia aproximados (fichas técnicas típicas).
+
+### 8. Calidad del dato y conciliación
+
+- **Cuadro de texto**: Calidad del dato y conciliación / Ningún registro se excluye: los problemas se marcan · Conciliación leída de stg.control_etl
+- **Tarjeta** → Campos: [Subtítulo Filtros] «Selección»
+- **Segmentación (lista desplegable)** «Año» → Campos: dim_fecha[anio] «Año» (sincronizada «Año»)
+- **Segmentación (lista desplegable)** «Etapa constructiva» → Campos: dim_ubicacion[etapa_constructiva] «Etapa constructiva» (sincronizada «Etapa»)
+- **Tarjeta** → Campos: [Movimientos] «Movimientos cargados»
+- **Tarjeta** → Campos: [% Confianza Alta] «% confianza alta»
+- **Tarjeta** → Campos: [Reg. Cantidad Atípica] «Cantidad atípica»
+- **Tarjeta** → Campos: [Reg. Factura No Trazable] «Factura no trazable»
+- **Tarjeta** → Campos: [Kardex Conciliado] «Kardex (materiales)»
+- **Tarjeta** → Campos: [Resumen Etapas Conciliado] «Resumen_Etapas (filas)»
+- **Tarjeta** → Campos: [Resumen Torres Conciliado] «Resumen_Torres (filas)»
+- **Tarjeta** → Campos: [Diferencia Total Conciliación] «Diferencia conciliación»
+- **Tabla** «Controles de la carga y conciliación contra las hojas resumen de la fuente» → Campos: control_etl[grupo] «Grupo de controles», [Controles ETL] «Controles», [Controles Conformes] «Conformes», [Llaves Comparadas] «Llaves comparadas», [Llaves Conciliadas] «Llaves conciliadas», [Suma Diferencias Absolutas] «Suma |diferencia|»
+- **Tarjeta de varias filas** «Registros marcados por regla» → Campos: [Reg. Cantidad Atípica] «Cantidad atípica», [Reg. Factura No Trazable] «Factura no trazable», [Reg. Factura Duplicada] «Factura duplicada», [Reg. Motivo Inconsistente] «Motivo inconsistente», [Reg. Etapa Derivada] «Etapa derivada de la fecha», [Bajas Sin Piso] «Bajas sin piso registrado»
+- **Anillo** «Movimientos por nivel de confianza» → Eje: dim_calidad[nivel_confianza] «Nivel de confianza» · Valores: [Movimientos]
+- **Tarjeta de varias filas** «Movimientos por proceso» → Campos: [Líneas de Recepción] «Recepción (entradas)», [Líneas de Salida] «Consumo en obra (salidas)», [Registros Bajas] «Bajas», [Registros Mal Estado] «Mal estado»
+- **Tabla** «Bitácora de reglas de calidad del ETL» → Campos: bitacora_calidad[codigo] «Regla», bitacora_calidad[hoja] «Hoja», bitacora_calidad[tipo] «Tratamiento», [Registros Afectados (bitácora)] «Registros»
+
+### Detalle de material · página de obtener detalles (campo: dim_material[nombre_material]), oculta
+
+- **Botón «Atrás»** → 
+- **Tarjeta** → Campos: [Título Detalle Material] «Material»
+- **Tarjeta** → Campos: [Valor Recibido] «Valor recibido»
+- **Tarjeta** → Campos: [Valor Salidas] «Valor de salidas»
+- **Tarjeta** → Campos: [Costo Bajas] «Costo de bajas»
+- **Tarjeta** → Campos: [Valor Mal Estado] «Valor en mal estado»
+- **Tarjeta** → Campos: [Índice Mal Estado] «Índice de mal estado»
+- **Tarjeta** → Campos: [Toneladas RCD] «RCD (t)»
+- **Tarjeta** → Campos: [Saldo al Cierre (unidades)] «Saldo al cierre (unidades)»
+- **Tarjeta de varias filas** «Movimientos del material en sus unidades» → Campos: [Cantidad Recibida] «Unidades recibidas», [Cantidad Salidas] «Unidades despachadas a obra», [Cantidad Bajas] «Unidades dadas de baja», [Cantidad Mal Estado] «Unidades en mal estado»
+- **Líneas** «Saldo al cierre de cada mes (unidades del material)» → Eje: dim_fecha[anio_mes] «Mes» · Valores: [Saldo al Cierre (unidades)] «Saldo al cierre (unidades)»
+- **Barras agrupadas** «Costo de bajas por causa» → Eje: dim_causa[causa_agrupada] «Causa agrupada» · Valores: [Costo Bajas] «Costo de bajas»
+- **Tabla** «Recibido vs. mal estado por proveedor» → Campos: dim_proveedor[nombre_proveedor] «Proveedor», [Valor Recibido] «Recibido», [Valor Mal Estado] «Mal estado», [Índice Mal Estado] «Índice»
+
+### Tooltip bajas · página de información sobre herramientas 320×240, oculta
+
+- **Tarjeta** → Campos: [Costo Bajas] «Costo de bajas»
+- **Tarjeta** → Campos: [Registros Bajas] «Registros de baja»
+- **Tarjeta** → Campos: [Promedio Mensual Bajas] «Promedio mensual»
+- **Tarjeta** → Campos: [Toneladas RCD de Bajas] «RCD de bajas (t)»
 

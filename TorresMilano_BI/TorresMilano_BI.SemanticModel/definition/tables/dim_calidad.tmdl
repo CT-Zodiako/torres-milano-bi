@@ -1,60 +1,66 @@
-/// Dimensión de auditoría con las banderas que asigna el ETL.
+/// Dimensión conformada de auditoría de calidad: las 32 combinaciones de banderas que marca el ETL. Ningún registro se excluye: los problemas se marcan aquí.
 table dim_calidad
-	lineageTag: 3d834e53-dba9-42b1-9b85-ca1f70f90e9f
+	lineageTag: b9deb8e3-3555-5ae7-b1cf-3b7b470e7f8c
 
 	column sk_calidad
 		dataType: int64
 		isHidden
 		formatString: 0
-		lineageTag: b1ff20e7-fdec-4ffe-8063-077ef95686dc
+		lineageTag: e772fca4-36ca-501e-8b96-ff8b8611693b
 		summarizeBy: none
 		sourceColumn: sk_calidad
 
 		annotation SummarizationSetBy = User
 
+	/// R18: |z robusto| > 3,5 por material y proceso.
 	column flag_cantidad_atipica
 		dataType: boolean
-		lineageTag: c509476a-5a95-496f-b72d-bc0b412a52d3
+		lineageTag: 117765a8-7867-5e37-8473-76341bd69858
 		summarizeBy: none
 		sourceColumn: flag_cantidad_atipica
 
 		annotation SummarizationSetBy = User
 
+	/// R17: vencimiento en material no perecedero.
 	column flag_motivo_inconsistente
 		dataType: boolean
-		lineageTag: a9cc57f1-d4de-4422-b0eb-8b437cc86df6
+		lineageTag: a60908ba-2efc-5d83-8ace-5d1f2a1d39d9
 		summarizeBy: none
 		sourceColumn: flag_motivo_inconsistente
 
 		annotation SummarizationSetBy = User
 
+	/// R14: misma factura y proveedor en fechas distintas.
 	column flag_factura_duplicada
 		dataType: boolean
-		lineageTag: 64b1b77e-e18c-4e1a-9011-08d424c1a2fb
+		lineageTag: 9c21d2e1-494d-5921-ad84-cb27dadef6a0
 		summarizeBy: none
 		sourceColumn: flag_factura_duplicada
 
 		annotation SummarizationSetBy = User
 
+	/// R14: factura de mal estado que no aparece en Entradas para ese proveedor.
 	column flag_factura_no_trazable
 		dataType: boolean
-		lineageTag: 45cd1108-dae1-46e8-a9a4-8b5e7a901a55
+		lineageTag: 4f53fa1c-c71f-5cfd-9fa6-8932e1597a43
 		summarizeBy: none
 		sourceColumn: flag_factura_no_trazable
 
 		annotation SummarizationSetBy = User
 
+	/// R15: etapa completada a partir de la fecha (Mal_Estado no trae etapa).
 	column etapa_derivada
 		dataType: boolean
-		lineageTag: 651b2e92-6572-4c88-a84b-fdee6abb32ff
+		lineageTag: fc076ee7-268c-592e-b734-64f8e8bddaef
 		summarizeBy: none
 		sourceColumn: etapa_derivada
 
 		annotation SummarizationSetBy = User
 
+	/// Media si hay alguna bandera de problema (la etapa derivada no baja la confianza); Alta en otro caso.
 	column nivel_confianza
 		dataType: string
-		lineageTag: cf6ee2ba-6e73-4e05-9717-9ea081873e4a
+		lineageTag: 6c9e3095-a20d-5647-8951-39b54a6ec7ea
 		summarizeBy: none
 		sourceColumn: nivel_confianza
 
@@ -64,11 +70,11 @@ table dim_calidad
 		mode: import
 		source =
 				let
-				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_calidad.csv"), [Delimiter = ",", Columns = 7, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
-				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
-				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_calidad", Int64.Type}, {"flag_cantidad_atipica", type logical}, {"flag_motivo_inconsistente", type logical}, {"flag_factura_duplicada", type logical}, {"flag_factura_no_trazable", type logical}, {"etapa_derivada", type logical}, {"nivel_confianza", type text}}, "en-US")
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_dim_calidad = Origen{[Schema = "dw", Item = "dim_calidad"]}[Data]
 				in
-				    Tipos
+				    dw_dim_calidad
+
+	annotation PBI_NavigationStepName = Navegación
 
 	annotation PBI_ResultType = Table
-

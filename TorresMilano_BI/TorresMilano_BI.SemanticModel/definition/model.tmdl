@@ -7,18 +7,28 @@ model Model
 		legacyRedirects
 		returnErrorValuesAsNull
 
-annotation PBI_QueryOrder = ["RutaDatos", "dim_fecha", "dim_material", "dim_ubicacion", "dim_proveedor", "dim_tipo_movimiento", "dim_calidad", "factor_peso_material", "fact_movimiento_almacen"]
+annotation PBI_QueryOrder = ["Servidor", "Puerto", "BaseDatos", "dim_fecha", "dim_material", "dim_ubicacion", "dim_proveedor", "dim_calidad", "dim_causa", "dim_accion_mal_estado", "dim_estado_recepcion", "fact_recepcion", "fact_consumo_obra", "fact_baja", "fact_mal_estado", "fact_inventario_mensual", "fact_residuo_rcd", "control_etl", "bitacora_calidad"]
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
 
+ref table Medidas
+ref table 'Métrica principal'
+ref table 'Top N'
 ref table dim_fecha
 ref table dim_material
 ref table dim_ubicacion
 ref table dim_proveedor
-ref table dim_tipo_movimiento
 ref table dim_calidad
-ref table factor_peso_material
-ref table fact_movimiento_almacen
-
+ref table dim_causa
+ref table dim_accion_mal_estado
+ref table dim_estado_recepcion
+ref table fact_recepcion
+ref table fact_consumo_obra
+ref table fact_baja
+ref table fact_mal_estado
+ref table fact_inventario_mensual
+ref table fact_residuo_rcd
+ref table control_etl
+ref table bitacora_calidad

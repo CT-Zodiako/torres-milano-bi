@@ -1,0 +1,87 @@
+/// Resultados de los controles del ETL: grupo «Carga» (filas, valores, llaves, grano) y grupos «Conciliación Kardex_Resumen / Resumen_Etapas / Resumen_Torres» (un registro por llave y medida). Las diferencias se registran tal como resultan.
+table control_etl
+	lineageTag: 9e453ab7-1c3d-5d7d-b5c7-028e74944c1a
+
+	column orden
+		dataType: int64
+		formatString: 0
+		lineageTag: 26bc29d3-dcd3-54cd-8031-fdbf92dec9bf
+		summarizeBy: none
+		sourceColumn: orden
+
+		annotation SummarizationSetBy = User
+
+	column grupo
+		dataType: string
+		lineageTag: a5eac097-72c6-5849-877f-0012b6911b3a
+		summarizeBy: none
+		sourceColumn: grupo
+
+		annotation SummarizationSetBy = User
+
+	column control
+		dataType: string
+		lineageTag: d9d26c15-f629-5b29-ba4a-fb6ee99f21fd
+		summarizeBy: none
+		sourceColumn: control
+
+		annotation SummarizationSetBy = User
+
+	column llave
+		dataType: string
+		lineageTag: 769e9c03-ca46-5a82-8e2e-d82b98fdda7f
+		summarizeBy: none
+		sourceColumn: llave
+
+		annotation SummarizationSetBy = User
+
+	/// Valor de la fuente (línea base u hoja resumen).
+	column esperado
+		dataType: double
+		formatString: #,0.##
+		lineageTag: afe4aa07-13b0-5e54-9f04-6b14718ed57e
+		summarizeBy: none
+		sourceColumn: esperado
+
+		annotation SummarizationSetBy = User
+
+	/// Valor calculado sobre la constelación cargada.
+	column obtenido
+		dataType: double
+		formatString: #,0.##
+		lineageTag: d87b7f74-0678-584e-8c24-1e283ee8c068
+		summarizeBy: none
+		sourceColumn: obtenido
+
+		annotation SummarizationSetBy = User
+
+	/// obtenido − esperado.
+	column diferencia
+		dataType: double
+		formatString: #,0.##
+		lineageTag: e4260240-4950-5dda-9ac3-34cd9e6129c8
+		summarizeBy: none
+		sourceColumn: diferencia
+
+		annotation SummarizationSetBy = User
+
+	column conforme
+		dataType: boolean
+		lineageTag: 2fd134f7-ee5a-5216-a421-de5480ee8664
+		summarizeBy: none
+		sourceColumn: conforme
+
+		annotation SummarizationSetBy = User
+
+	partition control_etl = m
+		mode: import
+		source =
+				let
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    stg_control_etl = Origen{[Schema = "stg", Item = "control_etl"]}[Data]
+				in
+				    stg_control_etl
+
+	annotation PBI_NavigationStepName = Navegación
+
+	annotation PBI_ResultType = Table

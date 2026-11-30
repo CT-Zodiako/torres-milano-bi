@@ -1,0 +1,106 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "unidades_material",
+  "position": {
+    "x": 830,
+    "y": 176,
+    "z": 9000,
+    "height": 260,
+    "width": 430,
+    "tabOrder": 9000
+  },
+  "visual": {
+    "visualType": "multiRowCard",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Cantidad Recibida"
+                }
+              },
+              "queryRef": "Medidas.Cantidad Recibida",
+              "nativeQueryRef": "Unidades recibidas",
+              "displayName": "Unidades recibidas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Cantidad Salidas"
+                }
+              },
+              "queryRef": "Medidas.Cantidad Salidas",
+              "nativeQueryRef": "Unidades despachadas a obra",
+              "displayName": "Unidades despachadas a obra"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Cantidad Bajas"
+                }
+              },
+              "queryRef": "Medidas.Cantidad Bajas",
+              "nativeQueryRef": "Unidades dadas de baja",
+              "displayName": "Unidades dadas de baja"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Cantidad Mal Estado"
+                }
+              },
+              "queryRef": "Medidas.Cantidad Mal Estado",
+              "nativeQueryRef": "Unidades en mal estado",
+              "displayName": "Unidades en mal estado"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Movimientos del material en sus unidades'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

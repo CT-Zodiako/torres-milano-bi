@@ -1,0 +1,632 @@
+/// Tabla de medidas: todas las medidas del tablero, en carpetas por data mart.
+table Medidas
+	lineageTag: cd2e4af9-f3a5-5a71-86bd-45b78a6ed646
+
+	/// Valor de las entradas al almacén (fact_recepcion.valor_total). Denominador del índice de mal estado.
+	measure 'Valor Recibido' =
+			SUM(fact_recepcion[valor_total])
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Abastecimiento
+		lineageTag: b5494cfe-ffe2-5635-a2b3-39f1a151ba16
+
+	/// Unidades recibidas. Solo comparable dentro de un mismo material (unidades distintas).
+	measure 'Cantidad Recibida' =
+			SUM(fact_recepcion[cantidad])
+		formatString: #,0
+		displayFolder: Abastecimiento
+		lineageTag: 89adfaf6-ebec-50f5-abdf-8c67d99c5344
+
+	/// Número de líneas de entrada (grano de fact_recepcion).
+	measure 'Líneas de Recepción' =
+			COUNTROWS(fact_recepcion)
+		formatString: #,0
+		displayFolder: Abastecimiento
+		lineageTag: 63f26507-1c0f-57e7-a996-72fcf768c986
+
+	/// Líneas de entrada recibidas con observaciones.
+	measure 'Recepciones Con Observaciones' =
+			CALCULATE([Líneas de Recepción], KEEPFILTERS(dim_estado_recepcion[estado_recepcion] = "Con observaciones"))
+		formatString: #,0
+		displayFolder: Abastecimiento
+		lineageTag: aa2c647b-e5f1-5771-a8ae-f2c50a06d91b
+
+	/// Recepciones con observaciones / líneas de recepción.
+	measure '% Recepciones Con Observaciones' =
+			DIVIDE([Recepciones Con Observaciones], [Líneas de Recepción])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Abastecimiento
+		lineageTag: b6369e9d-bcbd-57b6-90ae-0e91cc9bdcbf
+
+	/// Valor despachado del almacén a la obra (fact_consumo_obra). Denominador del % de mermas.
+	measure 'Valor Salidas' =
+			SUM(fact_consumo_obra[valor_total])
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Consumo
+		lineageTag: 4b42197a-fef5-5c10-af65-470c5fe04980
+
+	/// Unidades despachadas a obra. Solo comparable dentro de un mismo material.
+	measure 'Cantidad Salidas' =
+			SUM(fact_consumo_obra[cantidad])
+		formatString: #,0
+		displayFolder: Consumo
+		lineageTag: 60c8374c-70b6-5407-be7f-1744149e11c1
+
+	/// Número de líneas de salida (grano de fact_consumo_obra).
+	measure 'Líneas de Salida' =
+			COUNTROWS(fact_consumo_obra)
+		formatString: #,0
+		displayFolder: Consumo
+		lineageTag: 68e4dfe8-abb8-5e99-9b2e-0c7edfa24c73
+
+	/// Costo de las bajas de material (incluye pérdidas y robos). PN-01.
+	measure 'Costo Bajas' =
+			SUM(fact_baja[valor_total])
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Mermas
+		lineageTag: 314b2ed5-2d9a-518d-a00a-624f3a49a3bd
+
+	/// Unidades dadas de baja. Solo comparable dentro de un mismo material.
+	measure 'Cantidad Bajas' =
+			SUM(fact_baja[cantidad])
+		formatString: #,0
+		displayFolder: Mermas
+		lineageTag: 67b25bbd-f3cb-5c28-b1ef-7f9debbac34f
+
+	/// Número de líneas de baja (grano de fact_baja).
+	measure 'Registros Bajas' =
+			COUNTROWS(fact_baja)
+		formatString: #,0
+		displayFolder: Mermas
+		lineageTag: 1eeb5e8c-0ad1-5e19-8f6a-c4d26ba4b8a2
+
+	/// Costo de bajas / valor de las salidas a obra (drill-across fact_baja × fact_consumo_obra). PN-02.
+	measure '% Mermas' =
+			DIVIDE([Costo Bajas], [Valor Salidas])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Mermas
+		lineageTag: 03f8b944-f76a-5786-ae84-4c07e1b5eb96
+
+	/// Parte del costo total de bajas cuya causa se origina en el almacén (no en la obra).
+	measure '% Bajas Origen Almacén' =
+			DIVIDE(
+			    CALCULATE([Costo Bajas], dim_causa[origen_causa] = "Almacén"),
+			    CALCULATE([Costo Bajas], REMOVEFILTERS(dim_causa))
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Mermas
+		lineageTag: 1bc66a1c-83f3-5f98-bbd9-bdf702ef3c1c
+
+	/// Participación en el costo de bajas dentro de la selección de los filtros de la página.
+	measure '% del Total Bajas' =
+			DIVIDE([Costo Bajas], CALCULATE([Costo Bajas], ALLSELECTED()))
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Mermas
+		lineageTag: 7c276955-8c8b-569e-9920-d5422a9ad6eb
+
+	/// Porcentaje acumulado del costo de bajas por causa agrupada (diagrama de Pareto, PN-03).
+	measure 'Pareto Causas %' =
+			VAR actual = [Costo Bajas]
+			VAR tabla = ADDCOLUMNS(ALLSELECTED(dim_causa[causa_agrupada]), "@costo", [Costo Bajas])
+			VAR acumulado = SUMX(FILTER(tabla, [@costo] >= actual), [@costo])
+			VAR total = SUMX(tabla, [@costo])
+			RETURN IF(ISBLANK(actual), BLANK(), DIVIDE(acumulado, total))
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Mermas
+		lineageTag: fac5b8f4-3476-59ec-b452-7f418a36fd7e
+
+	/// Costo de bajas solo de los N materiales con mayor costo (N = parámetro Top N). El total suma esos N.
+	measure 'Costo Bajas Top N Materiales' =
+			VAR n = [Valor Top N]
+			VAR top = TOPN(n, ALLSELECTED(dim_material[nombre_material]), [Costo Bajas], DESC)
+			RETURN CALCULATE([Costo Bajas], KEEPFILTERS(top))
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Mermas
+		lineageTag: bc2d8e5c-7511-53ea-97b6-c6db6d9841a5
+
+	/// Participación en el costo de bajas de cada material del Top N (vacío fuera del Top N).
+	measure '% Top N Materiales' =
+			IF(NOT ISBLANK([Costo Bajas Top N Materiales]), [% del Total Bajas])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Mermas
+		lineageTag: c2e09e05-ee20-5d91-a64d-67ea437b8a19
+
+	/// Valor del material recibido en mal estado (fact_mal_estado).
+	measure 'Valor Mal Estado' =
+			SUM(fact_mal_estado[valor_total])
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Calidad proveedores
+		lineageTag: b68fb318-36b6-52e9-a2ef-5969cff0e523
+
+	/// Unidades recibidas en mal estado. Solo comparable dentro de un mismo material.
+	measure 'Cantidad Mal Estado' =
+			SUM(fact_mal_estado[cantidad])
+		formatString: #,0
+		displayFolder: Calidad proveedores
+		lineageTag: e8778e47-d170-5d3e-ad45-85e95b029b2d
+
+	/// Número de líneas de mal estado (grano de fact_mal_estado).
+	measure 'Registros Mal Estado' =
+			COUNTROWS(fact_mal_estado)
+		formatString: #,0
+		displayFolder: Calidad proveedores
+		lineageTag: a72df5b7-9151-5213-ba8b-0794a54bba38
+
+	/// Valor en mal estado / valor recibido (drill-across fact_mal_estado × fact_recepcion). Reemplaza a la antigua "tasa de devolución": mide lo que llega mal, no lo que se devuelve. PN-04.
+	measure 'Índice Mal Estado' =
+			DIVIDE([Valor Mal Estado], [Valor Recibido])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Calidad proveedores
+		lineageTag: 54fe4433-348d-55cc-92a5-528ba936b714
+
+	/// Líneas de mal estado / líneas de recepción: el mismo índice contado por número de eventos.
+	measure 'Índice Mal Estado (eventos)' =
+			DIVIDE([Registros Mal Estado], [Líneas de Recepción])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Calidad proveedores
+		lineageTag: 6cc253ef-d4ac-5d4d-8478-f84f124a9397
+
+	/// Valor en mal estado que el proveedor devolvió, repuso o descontó (dim_accion_mal_estado.recupera_costo).
+	measure 'Valor Mal Estado Recuperado' =
+			CALCULATE([Valor Mal Estado], KEEPFILTERS(dim_accion_mal_estado[recupera_costo] = TRUE()))
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Calidad proveedores
+		lineageTag: b0526f96-9415-5390-8ac4-e235559e58e3
+
+	/// Parte del valor en mal estado que efectivamente se recuperó (devolución, reposición o descuento).
+	measure 'Devolución Efectiva' =
+			DIVIDE([Valor Mal Estado Recuperado], [Valor Mal Estado])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Calidad proveedores
+		lineageTag: 5b3b119d-5c2a-5659-bfa3-e36bdbd1ade7
+
+	/// Valor en mal estado que no se recuperó: baja total + uso parcial aceptado por obra (es_desperdicio).
+	measure 'Valor Mal Estado No Recuperado' =
+			CALCULATE([Valor Mal Estado], KEEPFILTERS(dim_accion_mal_estado[es_desperdicio] = TRUE()))
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Calidad proveedores
+		lineageTag: 6ea416f1-281c-5894-96cb-93add4fcc7bc
+
+	/// Valor en mal estado dado de baja totalmente.
+	measure 'Valor Mal Estado Baja Total' =
+			CALCULATE([Valor Mal Estado], KEEPFILTERS(dim_accion_mal_estado[accion_tomada] = "Baja total del material"))
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Calidad proveedores
+		lineageTag: fd196923-34e4-5623-b2f5-f49c332bcdbc
+
+	/// Índice de mal estado solo de los N proveedores con mayor índice (N = parámetro Top N).
+	measure 'Índice Mal Estado Top N Proveedores' =
+			VAR n = [Valor Top N]
+			VAR top = TOPN(n, FILTER(ALLSELECTED(dim_proveedor[nombre_proveedor]), NOT ISBLANK([Valor Recibido])), [Índice Mal Estado], DESC)
+			RETURN CALCULATE([Índice Mal Estado], KEEPFILTERS(top))
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Calidad proveedores
+		lineageTag: d86c8cf3-e1a0-59f7-b07b-2b9da0e0e90f
+
+	/// Saldo final del último mes con snapshot dentro del periodo filtrado (semiaditivo: suma materiales, no meses). Mezcla unidades: úsela por material.
+	measure 'Saldo al Cierre (unidades)' =
+			CALCULATE(SUM(fact_inventario_mensual[saldo_final_cantidad]), LASTNONBLANK(dim_fecha[fecha], CALCULATE(COUNTROWS(fact_inventario_mensual))))
+		formatString: #,0
+		displayFolder: Inventario
+		lineageTag: 00fafad1-42bf-5e3b-8d85-9ceefe51d7c5
+
+	/// Valor del saldo final (saldo × precio de referencia) del último mes con snapshot del periodo (semiaditivo).
+	measure 'Valor Saldo al Cierre' =
+			CALCULATE(SUM(fact_inventario_mensual[valor_saldo_final]), LASTNONBLANK(dim_fecha[fecha], CALCULATE(COUNTROWS(fact_inventario_mensual))))
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Inventario
+		lineageTag: cea9d8fb-272c-5ee1-ae5f-e4615a822b1e
+
+	/// Mes del último snapshot dentro del periodo filtrado.
+	measure 'Corte del Inventario' =
+			FORMAT(MAXX(LASTNONBLANK(dim_fecha[fecha], CALCULATE(COUNTROWS(fact_inventario_mensual))), dim_fecha[fecha]), "mmm yyyy")
+		displayFolder: Inventario
+		lineageTag: f132afcb-6bd7-5930-bab3-12782530ee90
+
+	/// Materiales cuyo saldo es negativo en el mes de corte del periodo.
+	measure 'Materiales con Saldo Negativo al Cierre' =
+			COALESCE(CALCULATE(COUNTROWS(fact_inventario_mensual), KEEPFILTERS(fact_inventario_mensual[saldo_negativo] = TRUE()), LASTNONBLANK(dim_fecha[fecha], CALCULATE(COUNTROWS(fact_inventario_mensual)))), 0)
+		formatString: #,0
+		displayFolder: Inventario
+		lineageTag: 94cda5d1-f1e6-50f0-96ac-20f747b26489
+
+	/// Materiales con saldo por debajo del stock mínimo en el mes de corte del periodo.
+	measure 'Alertas Bajo Stock al Cierre' =
+			COALESCE(CALCULATE(COUNTROWS(fact_inventario_mensual), KEEPFILTERS(fact_inventario_mensual[bajo_stock_minimo] = TRUE()), LASTNONBLANK(dim_fecha[fecha], CALCULATE(COUNTROWS(fact_inventario_mensual)))), 0)
+		formatString: #,0
+		displayFolder: Inventario
+		lineageTag: ca38c98c-c042-535f-be2b-64b49fa1f2d7
+
+	/// Combinaciones material × mes con saldo final negativo (evidencia del saldo inicial que la fuente no trae).
+	measure 'Material-Mes con Saldo Negativo' =
+			CALCULATE(COUNTROWS(fact_inventario_mensual), KEEPFILTERS(fact_inventario_mensual[saldo_negativo] = TRUE()))
+		formatString: #,0
+		displayFolder: Inventario
+		lineageTag: f86592bb-d12e-5cb7-a4de-698a1469db69
+
+	/// Materiales que tuvieron saldo negativo en al menos un mes del periodo.
+	measure 'Materiales con Saldo Negativo (algún mes)' =
+			CALCULATE(DISTINCTCOUNT(fact_inventario_mensual[sk_material]), KEEPFILTERS(fact_inventario_mensual[saldo_negativo] = TRUE()))
+		formatString: #,0
+		displayFolder: Inventario
+		lineageTag: 2e36fc69-efcc-5452-8ec4-ea879de17258
+
+	/// Toneladas de residuo físico (RCD) estimadas: bajas sin pérdidas ni robos + mal estado no recuperado. Peso por unidad de referencia (dim_material). Objetivo 4.
+	measure 'Toneladas RCD' =
+			DIVIDE(SUM(fact_residuo_rcd[peso_kg]), 1000)
+		formatString: #,0.0
+		displayFolder: Impacto ambiental
+		lineageTag: 23a86ede-dac8-5381-ac9a-787dc4b484bc
+
+	/// RCD que generan las bajas (excluye pérdidas y robos, que no dejan residuo en obra).
+	measure 'Toneladas RCD de Bajas' =
+			CALCULATE([Toneladas RCD], KEEPFILTERS(dim_causa[clase_causa] = "Baja"))
+		formatString: #,0.0
+		displayFolder: Impacto ambiental
+		lineageTag: 357cd90f-ed2d-54b1-afe9-8b79879eaaf0
+
+	/// RCD del material en mal estado no recuperado (baja total o uso parcial).
+	measure 'Toneladas RCD de Mal Estado' =
+			CALCULATE([Toneladas RCD], KEEPFILTERS(dim_causa[clase_causa] = "Mal estado"))
+		formatString: #,0.0
+		displayFolder: Impacto ambiental
+		lineageTag: b9262d03-c3eb-51e2-8df3-7f1bf20b82fe
+
+	/// Peso de TODAS las bajas, incluidas pérdidas y robos. NO es RCD: sirve para comparar con Toneladas RCD de Bajas.
+	measure 'Toneladas Bajas (incl. pérdidas y robos)' =
+			DIVIDE(SUMX(fact_baja, fact_baja[cantidad] * RELATED(dim_material[peso_kg_unidad])), 1000)
+		formatString: #,0.0
+		displayFolder: Impacto ambiental
+		lineageTag: 0943026e-5788-528d-b04d-5d3f78b58fe2
+
+	/// Peso de las bajas por pérdida o robo: material que sale de la obra y no queda como residuo.
+	measure 'Toneladas Pérdidas y Robos (no RCD)' =
+			[Toneladas Bajas (incl. pérdidas y robos)] - [Toneladas RCD de Bajas]
+		formatString: #,0.0
+		displayFolder: Impacto ambiental
+		lineageTag: 9bd05d10-3831-5a7e-a2f6-fb28703adc63
+
+	/// RCD cuya causa se origina en el almacén o en el proveedor (prevenible con mejor almacenamiento y control de recepción).
+	measure 'Toneladas Prevenibles Almacén' =
+			CALCULATE([Toneladas RCD], KEEPFILTERS(dim_causa[origen_causa] IN {"Almacén", "Proveedor"}))
+		formatString: #,0.0
+		displayFolder: Impacto ambiental
+		lineageTag: 096f0c2b-2ab9-5862-aebb-24c77e94dacd
+
+	/// Aproximación: una volqueta de 7 m³ transporta unas 10 t.
+	measure 'Volquetas Equivalentes' =
+			DIVIDE([Toneladas RCD], 10)
+		formatString: #,0
+		displayFolder: Impacto ambiental
+		lineageTag: 4c13e054-078c-568a-b536-d201ad6a408d
+
+	/// Líneas de los cuatro procesos transaccionales (recepción + consumo + bajas + mal estado).
+	measure Movimientos =
+			[Líneas de Recepción] + [Líneas de Salida] + [Registros Bajas] + [Registros Mal Estado]
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: db8c0f52-a420-5de0-8812-1eecf0dea2e0
+
+	/// Movimientos sin banderas de problema / movimientos.
+	measure '% Confianza Alta' =
+			DIVIDE(CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[nivel_confianza] = "Alta")), [Movimientos])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Calidad del dato
+		lineageTag: 8a93e8b4-db4a-5859-9fa9-c02d835aba5b
+
+	/// R18: |z robusto| > 3,5 por material y proceso.
+	measure 'Reg. Cantidad Atípica' =
+			CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[flag_cantidad_atipica] = TRUE()))
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: ad89b0c4-a903-5bc6-ae96-a29d371cac87
+
+	/// R14: factura de mal estado que no aparece en Entradas para ese proveedor.
+	measure 'Reg. Factura No Trazable' =
+			CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[flag_factura_no_trazable] = TRUE()))
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: 27222b6f-cf62-527b-bfce-4eca2ca23874
+
+	/// R14: misma factura y proveedor en fechas distintas.
+	measure 'Reg. Factura Duplicada' =
+			CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[flag_factura_duplicada] = TRUE()))
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: eab1e85f-fd3d-50bc-9056-be1680795e50
+
+	/// R17: vencimiento en material no perecedero.
+	measure 'Reg. Motivo Inconsistente' =
+			CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[flag_motivo_inconsistente] = TRUE()))
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: 19e4d9a5-0592-5938-9882-fda46e5318dc
+
+	/// R15: etapa completada a partir de la fecha (Mal_Estado no trae etapa).
+	measure 'Reg. Etapa Derivada' =
+			CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[etapa_derivada] = TRUE()))
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: d6fa1e3f-ebc5-51a2-a194-1df35182851e
+
+	/// Bajas sin piso registrado: por eso el mapa torre × piso usa las salidas a obra.
+	measure 'Bajas Sin Piso' =
+			CALCULATE([Registros Bajas], KEEPFILTERS(dim_ubicacion[piso] IN {"Sin registro", "No aplica"}))
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: 9f33da3d-859f-5889-9a24-af65aa1b8274
+
+	/// Controles registrados por el ETL en stg.control_etl.
+	measure 'Controles ETL' =
+			COUNTROWS(control_etl)
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: aa0bc1ae-7c9b-55bd-b34a-78f8ef10ab68
+
+	/// Controles de stg.control_etl sin diferencia.
+	measure 'Controles Conformes' =
+			CALCULATE(COUNTROWS(control_etl), KEEPFILTERS(control_etl[conforme] = TRUE()))
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: be825b6b-8906-5c33-a808-ae53ba85b6c9
+
+	/// Llaves (material, etapa o torre) comparadas contra la hoja resumen de la fuente.
+	measure 'Llaves Comparadas' =
+			DISTINCTCOUNTNOBLANK(control_etl[llave])
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: 9e3284b9-895b-5062-a533-802c9f76c6ff
+
+	/// Llaves cuyas medidas coinciden todas con la hoja resumen (ningún control no conforme).
+	measure 'Llaves Conciliadas' =
+			COUNTROWS(
+			    FILTER(
+			        VALUES(control_etl[llave]),
+			        NOT ISBLANK(control_etl[llave])
+			            && ISEMPTY(CALCULATETABLE(control_etl, control_etl[conforme] = FALSE()))
+			    )
+			)
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: 4d065871-0194-5f49-8c46-35f4337e7c5d
+
+	/// Suma de |obtenido − esperado| de los controles (0 = conciliación exacta).
+	measure 'Suma Diferencias Absolutas' =
+			SUMX(control_etl, ABS(control_etl[diferencia]))
+		formatString: #,0.##
+		displayFolder: Calidad del dato
+		lineageTag: 6547fd95-de74-57bb-908e-7da37d0f5d8c
+
+	/// Materiales de Kardex_Resumen conciliados / comparados (leído de stg.control_etl).
+	measure 'Kardex Conciliado' =
+			VAR g = "Conciliación Kardex_Resumen"
+			RETURN FORMAT(CALCULATE([Llaves Conciliadas], control_etl[grupo] = g), "#,0") & " / "
+			    & FORMAT(CALCULATE([Llaves Comparadas], control_etl[grupo] = g), "#,0")
+		displayFolder: Calidad del dato
+		lineageTag: 0b1e6f5d-fbd5-5dfd-b7b7-d8d37c6f6c1d
+
+	/// Filas de Resumen_Etapas (etapas + TOTAL) conciliadas / comparadas.
+	measure 'Resumen Etapas Conciliado' =
+			VAR g = "Conciliación Resumen_Etapas"
+			RETURN FORMAT(CALCULATE([Llaves Conciliadas], control_etl[grupo] = g), "#,0") & " / "
+			    & FORMAT(CALCULATE([Llaves Comparadas], control_etl[grupo] = g), "#,0")
+		displayFolder: Calidad del dato
+		lineageTag: 6500e29d-cb02-5927-ab73-dffe00740cee
+
+	/// Filas de Resumen_Torres (torres, zona común + TOTAL) conciliadas / comparadas.
+	measure 'Resumen Torres Conciliado' =
+			VAR g = "Conciliación Resumen_Torres"
+			RETURN FORMAT(CALCULATE([Llaves Conciliadas], control_etl[grupo] = g), "#,0") & " / "
+			    & FORMAT(CALCULATE([Llaves Comparadas], control_etl[grupo] = g), "#,0")
+		displayFolder: Calidad del dato
+		lineageTag: fa7be1de-c325-58fe-ac2e-ecc5f1b2ebbf
+
+	/// Suma de |diferencias| de las tres conciliaciones contra las hojas resumen.
+	measure 'Diferencia Total Conciliación' =
+			CALCULATE(
+			    [Suma Diferencias Absolutas],
+			    KEEPFILTERS(FILTER(VALUES(control_etl[grupo]), LEFT(control_etl[grupo], 12) = "Conciliación"))
+			)
+		formatString: #,0.##
+		displayFolder: Calidad del dato
+		lineageTag: 2703dc99-e7df-57de-9f06-4fa6e74dfe60
+
+	/// Registros afectados por las reglas de calidad R01–R18 (stg.bitacora_calidad).
+	measure 'Registros Afectados (bitácora)' =
+			SUM(bitacora_calidad[registros_afectados])
+		formatString: #,0
+		displayFolder: Calidad del dato
+		lineageTag: 5df505b2-3651-5b23-adf7-c01dc70eb905
+
+	/// Costo de bajas + valor en mal estado no recuperado (baja total y uso parcial).
+	measure 'Costo Desperdicio' =
+			[Costo Bajas] + [Valor Mal Estado No Recuperado]
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Comparativos
+		lineageTag: 4fdd500f-0ff1-543e-80f2-03f9d1087d6d
+
+	/// Variante conservadora: costo de bajas + mal estado dado de baja totalmente (excluye el uso parcial aceptado por obra).
+	measure 'Costo Desperdicio (sin uso parcial)' =
+			[Costo Bajas] + [Valor Mal Estado Baja Total]
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Comparativos
+		lineageTag: cf42e69b-47d4-56c0-9cc0-0cdf2c3bc9bb
+
+	/// Meses con al menos un movimiento (recepción, consumo, baja o mal estado). 2021, 2022 y 2024 son años parciales.
+	measure 'Meses con Registro' =
+			COUNTROWS(FILTER(VALUES(dim_fecha[anio_mes]), [Movimientos] > 0))
+		formatString: #,0
+		displayFolder: Comparativos
+		lineageTag: 9af15658-9daa-523c-8506-7346d88962f4
+
+	/// Costo de bajas / meses con registro: comparable entre años con distinto número de meses.
+	measure 'Promedio Mensual Bajas' =
+			DIVIDE([Costo Bajas], [Meses con Registro])
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Comparativos
+		lineageTag: 3b67022b-dede-545b-8c39-4c212fdb455e
+
+	/// Promedio mensual de bajas del año anterior.
+	measure 'Promedio Mensual Bajas AA' =
+			CALCULATE([Promedio Mensual Bajas], SAMEPERIODLASTYEAR(dim_fecha[fecha]))
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Comparativos
+		lineageTag: fe475866-3436-51f4-868f-5ad555dd748b
+
+	/// Variación del promedio mensual de bajas frente al año anterior (no se compara el total anual de años parciales).
+	measure 'Var. Promedio Mensual Bajas' =
+			DIVIDE([Promedio Mensual Bajas] - [Promedio Mensual Bajas AA], [Promedio Mensual Bajas AA])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Comparativos
+		lineageTag: 5d77f5e0-1c5d-519b-96ae-323edaf00013
+
+	/// Promedio mensual de bajas / promedio mensual del primer año con bajas (2021).
+	measure 'Veces vs Primer Año (Promedio Mensual Bajas)' =
+			VAR primerAnio = INT(CALCULATE(MIN(fact_baja[sk_fecha]), REMOVEFILTERS(dim_fecha)) / 10000)
+			VAR base = CALCULATE([Promedio Mensual Bajas], REMOVEFILTERS(dim_fecha), dim_fecha[anio] = primerAnio)
+			RETURN DIVIDE([Promedio Mensual Bajas], base)
+		formatString: 0.0"×"
+		displayFolder: Comparativos
+		lineageTag: c3cdd0b2-b52f-5f32-88d2-41da6313bd0b
+
+	/// Valor en mal estado / meses con registro.
+	measure 'Promedio Mensual Mal Estado' =
+			DIVIDE([Valor Mal Estado], [Meses con Registro])
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Comparativos
+		lineageTag: e4a16f72-30bb-5c7c-878c-5228a987a900
+
+	/// Promedio mensual de mal estado del año anterior.
+	measure 'Promedio Mensual Mal Estado AA' =
+			CALCULATE([Promedio Mensual Mal Estado], SAMEPERIODLASTYEAR(dim_fecha[fecha]))
+		formatString: \$#,0;(\$#,0);\$#,0
+		displayFolder: Comparativos
+		lineageTag: 338c9c2a-1aaf-5d71-8b81-4db3c86b9ea0
+
+	/// Variación del promedio mensual de mal estado frente al año anterior.
+	measure 'Var. Promedio Mensual Mal Estado' =
+			DIVIDE([Promedio Mensual Mal Estado] - [Promedio Mensual Mal Estado AA], [Promedio Mensual Mal Estado AA])
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Comparativos
+		lineageTag: c3761c41-6d6a-5b81-8580-42831e34d22c
+
+	/// Toneladas RCD / meses con registro.
+	measure 'Promedio Mensual Toneladas RCD' =
+			DIVIDE([Toneladas RCD], [Meses con Registro])
+		formatString: #,0.0
+		displayFolder: Comparativos
+		lineageTag: 84b25e03-992d-5c2b-8c52-a8d934206f34
+
+	/// Años seleccionados.
+	measure 'Texto Año' =
+			IF(
+			    ISFILTERED(dim_fecha[anio]),
+			    "Año " & CONCATENATEX(VALUES(dim_fecha[anio]), dim_fecha[anio], ", ", dim_fecha[anio], ASC),
+			    "jul 2021 – oct 2024"
+			)
+		displayFolder: Títulos dinámicos
+		lineageTag: 77b29ec4-fd8e-5c77-b917-156194a58e8f
+
+	/// Etapas seleccionadas.
+	measure 'Texto Etapa' =
+			IF(
+			    ISFILTERED(dim_ubicacion[etapa_constructiva]),
+			    CONCATENATEX(VALUES(dim_ubicacion[etapa_constructiva]), dim_ubicacion[etapa_constructiva], ", ", dim_ubicacion[etapa_constructiva], ASC),
+			    "todas las etapas"
+			)
+		displayFolder: Títulos dinámicos
+		lineageTag: 0026c916-c68a-5540-8b9f-a5dbdaffb958
+
+	/// Torres o zonas seleccionadas.
+	measure 'Texto Torre' =
+			IF(
+			    ISFILTERED(dim_ubicacion[torre_zona]),
+			    CONCATENATEX(VALUES(dim_ubicacion[torre_zona]), dim_ubicacion[torre_zona], ", ", dim_ubicacion[torre_zona], ASC),
+			    "todas las torres y zonas"
+			)
+		displayFolder: Títulos dinámicos
+		lineageTag: 094ab3e3-e472-574d-ab6c-38553d5d5ac8
+
+	/// Categorías de material seleccionadas.
+	measure 'Texto Categoría' =
+			IF(
+			    ISFILTERED(dim_material[categoria]),
+			    CONCATENATEX(VALUES(dim_material[categoria]), dim_material[categoria], ", ", dim_material[categoria], ASC),
+			    "todas las categorías"
+			)
+		displayFolder: Títulos dinámicos
+		lineageTag: 679644be-daf3-552f-a012-34e6c8bd39b7
+
+	/// Proveedores seleccionados.
+	measure 'Texto Proveedor' =
+			IF(
+			    ISFILTERED(dim_proveedor[nombre_proveedor]),
+			    CONCATENATEX(VALUES(dim_proveedor[nombre_proveedor]), dim_proveedor[nombre_proveedor], ", ", dim_proveedor[nombre_proveedor], ASC),
+			    "todos los proveedores"
+			)
+		displayFolder: Títulos dinámicos
+		lineageTag: 57088e22-bee8-5b46-9d76-c1361891df1e
+
+	/// Resumen de la selección actual (año, etapa, torre y categoría).
+	measure 'Subtítulo Filtros' =
+			[Texto Año] & " · " & [Texto Etapa] & " · " & [Texto Torre] & " · " & [Texto Categoría]
+		displayFolder: Títulos dinámicos
+		lineageTag: d459dde0-220d-5235-a682-6658c3b855a7
+
+	/// Resumen de la selección en la página de abastecimiento.
+	measure 'Subtítulo Abastecimiento' =
+			[Texto Año] & " · " & [Texto Etapa] & " · " & [Texto Proveedor] & " · " & [Texto Categoría]
+		displayFolder: Títulos dinámicos
+		lineageTag: 523941a6-c7e3-5ac8-9541-d170d8d3c8d5
+
+	/// Título del gráfico por categoría según la métrica elegida.
+	measure 'Título Métrica Categoría' =
+			SELECTEDVALUE('Métrica principal'[Métrica principal], "Costo ($)") & " de las bajas por categoría de material · " & [Texto Año]
+		displayFolder: Títulos dinámicos
+		lineageTag: 1e4e1bd5-1489-5135-ae0a-cebf90c07bf1
+
+	/// Título del gráfico por torre según la métrica elegida.
+	measure 'Título Métrica Torre' =
+			SELECTEDVALUE('Métrica principal'[Métrica principal], "Costo ($)") & " de las bajas por torre o zona · " & [Texto Año]
+		displayFolder: Títulos dinámicos
+		lineageTag: 445b74cf-8aa1-59db-812b-78cf1379b331
+
+	/// Título del Pareto de causas.
+	measure 'Título Pareto' =
+			"Pareto de causas de baja (costo y % acumulado) · " & [Texto Año] & " · " & [Texto Etapa]
+		displayFolder: Títulos dinámicos
+		lineageTag: c777bba6-cbbe-5738-be8b-1647016cb03a
+
+	/// Título de la tabla de materiales con mayor costo de bajas.
+	measure 'Título Top N Materiales' =
+			"Top " & [Valor Top N] & " materiales por costo de bajas · " & [Texto Año]
+		displayFolder: Títulos dinámicos
+		lineageTag: 7a4cf4d5-d415-5156-94cd-d489282ed3e9
+
+	/// Título del gráfico de índice de mal estado por proveedor.
+	measure 'Título Top N Proveedores' =
+			"Índice de mal estado por proveedor (top " & [Valor Top N] & ") · " & [Texto Año]
+		displayFolder: Títulos dinámicos
+		lineageTag: 1ff9348d-b4b2-5b53-8db1-d4e79f044462
+
+	/// Título de la página de detalle (obtener detalles).
+	measure 'Título Detalle Material' =
+			"Detalle de material: " & SELECTEDVALUE(dim_material[nombre_material], "varios materiales")
+			    & " · " & SELECTEDVALUE(dim_material[categoria], "") & " · unidad: " & SELECTEDVALUE(dim_material[unidad_medida], "")
+		displayFolder: Títulos dinámicos
+		lineageTag: 1e1f1f99-4641-5290-a06c-185686fc4584
+
+	column Columna
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 0b263a95-aad4-5790-9596-617062f96bc9
+		summarizeBy: none
+		sourceColumn: [Columna]
+
+		annotation SummarizationSetBy = User
+
+	partition Medidas = calculated
+		mode: import
+		source = ROW("Columna", 0)
+
+	annotation PBI_ResultType = Table

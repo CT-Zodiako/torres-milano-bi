@@ -1,20 +1,21 @@
-/// Catálogo de 114 materiales + miembro -1.
+/// Dimensión conformada de material (hoja Materiales). Incluye el peso por unidad y la categoría de residuo RCD que usa el proceso de impacto ambiental. Miembro -1 = No identificado.
 table dim_material
-	lineageTag: ff702de1-5c58-4aec-b3c7-2688b2db7fa0
+	lineageTag: 616bf7f6-c0e2-5a21-9576-e297bf5c5db0
 
 	column sk_material
 		dataType: int64
 		isHidden
 		formatString: 0
-		lineageTag: 636d8fb1-9d1f-468f-81e9-fd246f89ff8a
+		lineageTag: 839b5957-09e5-5cc0-b397-832a11aa3baa
 		summarizeBy: none
 		sourceColumn: sk_material
 
 		annotation SummarizationSetBy = User
 
+	/// Llave natural (MAT-0001 … MAT-0114).
 	column codigo_material
 		dataType: string
-		lineageTag: 8f10585c-95e0-4a02-bc68-c712c9ec01bc
+		lineageTag: ab818240-8d79-5ae3-98d3-798aebe8d85b
 		summarizeBy: none
 		sourceColumn: codigo_material
 
@@ -22,7 +23,7 @@ table dim_material
 
 	column nombre_material
 		dataType: string
-		lineageTag: e80f4963-8c6b-4c02-a82e-ef0227c1a045
+		lineageTag: 48e579e7-60a1-5e9e-b5d7-adce105ce962
 		summarizeBy: none
 		sourceColumn: nombre_material
 
@@ -30,7 +31,7 @@ table dim_material
 
 	column categoria
 		dataType: string
-		lineageTag: d0679472-c600-48d4-958e-6d28f7dc36a6
+		lineageTag: d7f39302-04d3-5d2b-b538-3eac919277a3
 		summarizeBy: none
 		sourceColumn: categoria
 
@@ -38,24 +39,26 @@ table dim_material
 
 	column unidad_medida
 		dataType: string
-		lineageTag: 5d00a732-3b94-49db-980d-f19da06a78f3
+		lineageTag: 951fd6dc-60ac-59f0-8dd4-5c3e8b232f41
 		summarizeBy: none
 		sourceColumn: unidad_medida
 
 		annotation SummarizationSetBy = User
 
+	/// Material que puede vencerse (cementantes, pegantes, pinturas, selladores, concreto); lo deriva el ETL.
 	column es_perecedero
 		dataType: boolean
-		lineageTag: 45585721-69a3-4a35-b53d-30d9ca542a5b
+		lineageTag: 51626c7d-ef29-5deb-a177-60f1810b36b0
 		summarizeBy: none
 		sourceColumn: es_perecedero
 
 		annotation SummarizationSetBy = User
 
+	/// Precio unitario de la hoja Materiales (pesos colombianos).
 	column precio_referencia
 		dataType: double
 		formatString: #,0.##
-		lineageTag: 780eb477-ef23-4142-a2ee-b73c2b294c67
+		lineageTag: 4b7f03ec-6979-5e82-b77d-e901088e8f03
 		summarizeBy: none
 		sourceColumn: precio_referencia
 
@@ -63,7 +66,7 @@ table dim_material
 
 	column proveedor_principal
 		dataType: string
-		lineageTag: bcf042d6-5499-4488-ace1-7d4a33d4e354
+		lineageTag: 932602d9-3479-5310-a626-b06d7e64f503
 		summarizeBy: none
 		sourceColumn: proveedor_principal
 
@@ -72,7 +75,7 @@ table dim_material
 	column stock_minimo
 		dataType: int64
 		formatString: 0
-		lineageTag: 0de0bdb4-1884-4edb-b1cd-3a4ae7f3a99e
+		lineageTag: 3905afe1-777d-56e7-bc6b-41e24a89d423
 		summarizeBy: none
 		sourceColumn: stock_minimo
 
@@ -81,9 +84,37 @@ table dim_material
 	column stock_maximo
 		dataType: int64
 		formatString: 0
-		lineageTag: 9489ee38-af24-44ed-9b59-573febd8b9b8
+		lineageTag: ffd1ffd9-3330-52a2-940c-6c4b43e7c719
 		summarizeBy: none
 		sourceColumn: stock_maximo
+
+		annotation SummarizationSetBy = User
+
+	/// Kilogramos por unidad de medida. Valor de referencia aproximado (ficha técnica típica): validar con el almacenista.
+	column peso_kg_unidad
+		dataType: double
+		formatString: #,0.##
+		lineageTag: 5ba247fd-6912-52e6-8f07-e8e05d1e5f3e
+		summarizeBy: none
+		sourceColumn: peso_kg_unidad
+
+		annotation SummarizationSetBy = User
+
+	/// Origen del peso por unidad.
+	column fuente_peso
+		dataType: string
+		lineageTag: 5a8ea2a5-8edb-53f9-85b2-f5d7dc0a2040
+		summarizeBy: none
+		sourceColumn: fuente_peso
+
+		annotation SummarizationSetBy = User
+
+	/// Clase de residuo de construcción y demolición según el Anexo I de la Resolución 0472 de 2017 (asignación de referencia por material).
+	column categoria_residuo_rcd
+		dataType: string
+		lineageTag: 9c166099-9146-5e75-9aa4-0e9fa7799800
+		summarizeBy: none
+		sourceColumn: categoria_residuo_rcd
 
 		annotation SummarizationSetBy = User
 
@@ -91,11 +122,11 @@ table dim_material
 		mode: import
 		source =
 				let
-				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_material.csv"), [Delimiter = ",", Columns = 10, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
-				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
-				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_material", Int64.Type}, {"codigo_material", type text}, {"nombre_material", type text}, {"categoria", type text}, {"unidad_medida", type text}, {"es_perecedero", type logical}, {"precio_referencia", type number}, {"proveedor_principal", type text}, {"stock_minimo", Int64.Type}, {"stock_maximo", Int64.Type}}, "en-US")
+				    Origen = PostgreSQL.Database(Servidor & ":" & Text.From(Puerto), BaseDatos),
+				    dw_dim_material = Origen{[Schema = "dw", Item = "dim_material"]}[Data]
 				in
-				    Tipos
+				    dw_dim_material
+
+	annotation PBI_NavigationStepName = Navegación
 
 	annotation PBI_ResultType = Table
-

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/1.0.0/schema.json",
+  "name": "TooltipBajas",
+  "displayName": "Tooltip bajas",
+  "displayOption": "FitToPage",
+  "height": 240,
+  "width": 320,
+  "pageBinding": {
+    "name": "tt_bajas",
+    "type": "Tooltip"
+  },
+  "visibility": "HiddenInViewMode"
+}

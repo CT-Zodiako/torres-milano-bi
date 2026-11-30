@@ -1,0 +1,91 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "pesos_bajas",
+  "position": {
+    "x": 430,
+    "y": 460,
+    "z": 14000,
+    "height": 252,
+    "width": 400,
+    "tabOrder": 14000
+  },
+  "visual": {
+    "visualType": "multiRowCard",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Toneladas RCD de Bajas"
+                }
+              },
+              "queryRef": "Medidas.Toneladas RCD de Bajas",
+              "nativeQueryRef": "RCD de bajas (t): sin pérdidas ni robos",
+              "displayName": "RCD de bajas (t): sin pérdidas ni robos"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Toneladas Pérdidas y Robos (no RCD)"
+                }
+              },
+              "queryRef": "Medidas.Toneladas Pérdidas y Robos (no RCD)",
+              "nativeQueryRef": "Pérdidas y robos (t): no son RCD",
+              "displayName": "Pérdidas y robos (t): no son RCD"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Toneladas Bajas (incl. pérdidas y robos)"
+                }
+              },
+              "queryRef": "Medidas.Toneladas Bajas (incl. pérdidas y robos)",
+              "nativeQueryRef": "Peso de todas las bajas (t), incl. pérdidas y robos",
+              "displayName": "Peso de todas las bajas (t), incl. pérdidas y robos"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Bajas: RCD frente al peso total (no confundir)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "bitacora",
+  "position": {
+    "x": 720,
+    "y": 460,
+    "z": 16000,
+    "height": 252,
+    "width": 540,
+    "tabOrder": 16000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bitacora_calidad"
+                    }
+                  },
+                  "Property": "codigo"
+                }
+              },
+              "queryRef": "bitacora_calidad.codigo",
+              "nativeQueryRef": "Regla",
+              "displayName": "Regla"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bitacora_calidad"
+                    }
+                  },
+                  "Property": "hoja"
+                }
+              },
+              "queryRef": "bitacora_calidad.hoja",
+              "nativeQueryRef": "Hoja",
+              "displayName": "Hoja"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bitacora_calidad"
+                    }
+                  },
+                  "Property": "tipo"
+                }
+              },
+              "queryRef": "bitacora_calidad.tipo",
+              "nativeQueryRef": "Tratamiento",
+              "displayName": "Tratamiento"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Registros Afectados (bitácora)"
+                }
+              },
+              "queryRef": "Medidas.Registros Afectados (bitácora)",
+              "nativeQueryRef": "Registros",
+              "displayName": "Registros"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "bitacora_calidad"
+                  }
+                },
+                "Property": "codigo"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Bitácora de reglas de calidad del ETL'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

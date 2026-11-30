@@ -1,155 +1,395 @@
-// [1. Base] Suma de valor_total (medida aditiva).
-Valor Total =
-    SUM(fact_movimiento_almacen[valor_total])
+// Medidas DAX del tablero Torres de Milano (constelación en PostgreSQL).
+// Generadas desde la misma definición que la tabla Medidas del modelo TMDL.
+// Formato: // [carpeta] descripción, luego Nombre = expresión.
 
-// [1. Base] Solo tiene sentido por material y unidad de medida.
-Cantidad Total =
-    SUM(fact_movimiento_almacen[cantidad])
+// [Abastecimiento] Valor de las entradas al almacén (fact_recepcion.valor_total). Denominador del índice de mal estado.
+Valor Recibido =
+    SUM(fact_recepcion[valor_total])
 
-// [1. Base] Número de líneas de movimiento (grano).
-Movimientos =
-    COUNTROWS(fact_movimiento_almacen)
+// [Abastecimiento] Unidades recibidas. Solo comparable dentro de un mismo material (unidades distintas).
+Cantidad Recibida =
+    SUM(fact_recepcion[cantidad])
 
-// [1. Base] Medida no aditiva: se recalcula como valor/cantidad.
-Precio Unitario Promedio =
-    DIVIDE([Valor Total], [Cantidad Total])
+// [Abastecimiento] Número de líneas de entrada (grano de fact_recepcion).
+Líneas de Recepción =
+    COUNTROWS(fact_recepcion)
 
-// [2. KPI] KPI Costo total de bajas (PN-01).
-Costo Bajas =
-    CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Baja")
+// [Abastecimiento] Líneas de entrada recibidas con observaciones.
+Recepciones Con Observaciones =
+    CALCULATE([Líneas de Recepción], KEEPFILTERS(dim_estado_recepcion[estado_recepcion] = "Con observaciones"))
 
-// [2. KPI] Reportar por material.
-Cantidad Bajas =
-    CALCULATE([Cantidad Total], dim_tipo_movimiento[clase] = "Baja")
+// [Abastecimiento] Recepciones con observaciones / líneas de recepción.
+% Recepciones Con Observaciones =
+    DIVIDE([Recepciones Con Observaciones], [Líneas de Recepción])
 
-// [2. KPI]
-Registros Bajas =
-    CALCULATE([Movimientos], dim_tipo_movimiento[clase] = "Baja")
-
-// [2. KPI]
+// [Consumo] Valor despachado del almacén a la obra (fact_consumo_obra). Denominador del % de mermas.
 Valor Salidas =
-    CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Salida")
+    SUM(fact_consumo_obra[valor_total])
 
-// [2. KPI]
-Valor Entradas =
-    CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Entrada")
+// [Consumo] Unidades despachadas a obra. Solo comparable dentro de un mismo material.
+Cantidad Salidas =
+    SUM(fact_consumo_obra[cantidad])
 
-// [2. KPI]
-Valor Mal Estado =
-    CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Mal estado")
+// [Consumo] Número de líneas de salida (grano de fact_consumo_obra).
+Líneas de Salida =
+    COUNTROWS(fact_consumo_obra)
 
-// [2. KPI]
-Registros Mal Estado =
-    CALCULATE([Movimientos], dim_tipo_movimiento[clase] = "Mal estado")
+// [Mermas] Costo de las bajas de material (incluye pérdidas y robos). PN-01.
+Costo Bajas =
+    SUM(fact_baja[valor_total])
 
-// [2. KPI] KPI % de mermas: bajas / salidas (PN-02 por torre).
+// [Mermas] Unidades dadas de baja. Solo comparable dentro de un mismo material.
+Cantidad Bajas =
+    SUM(fact_baja[cantidad])
+
+// [Mermas] Número de líneas de baja (grano de fact_baja).
+Registros Bajas =
+    COUNTROWS(fact_baja)
+
+// [Mermas] Costo de bajas / valor de las salidas a obra (drill-across fact_baja × fact_consumo_obra). PN-02.
 % Mermas =
     DIVIDE([Costo Bajas], [Valor Salidas])
 
-// [2. KPI] KPI Tasa de devolución a proveedores (PN-04).
-Tasa Devolución =
-    DIVIDE([Valor Mal Estado], [Valor Entradas])
-
-// [2. KPI] KPI Participación por causa (PN-03).
-Participación Causa =
-    DIVIDE([Costo Bajas], CALCULATE([Costo Bajas], REMOVEFILTERS(dim_tipo_movimiento)))
-
-// [2. KPI] Participación de cada material en el costo total de bajas.
-% del Total Bajas =
-    DIVIDE([Costo Bajas], CALCULATE([Costo Bajas], REMOVEFILTERS(dim_material)))
-
-// [2. KPI] Parte del costo de bajas que se origina en el almacén (no en la obra).
+// [Mermas] Parte del costo total de bajas cuya causa se origina en el almacén (no en la obra).
 % Bajas Origen Almacén =
-    DIVIDE(CALCULATE([Costo Bajas], dim_tipo_movimiento[origen_causa] = "Almacén"), CALCULATE([Costo Bajas], REMOVEFILTERS(dim_tipo_movimiento)))
+    DIVIDE(
+        CALCULATE([Costo Bajas], dim_causa[origen_causa] = "Almacén"),
+        CALCULATE([Costo Bajas], REMOVEFILTERS(dim_causa))
+    )
 
-// [2. KPI] Porcentaje acumulado para el diagrama de Pareto (PN-03).
+// [Mermas] Participación en el costo de bajas dentro de la selección de los filtros de la página.
+% del Total Bajas =
+    DIVIDE([Costo Bajas], CALCULATE([Costo Bajas], ALLSELECTED()))
+
+// [Mermas] Porcentaje acumulado del costo de bajas por causa agrupada (diagrama de Pareto, PN-03).
 Pareto Causas % =
     VAR actual = [Costo Bajas]
-    VAR tabla = ADDCOLUMNS(ALLSELECTED(dim_tipo_movimiento[causa_agrupada]), "@c", [Costo Bajas])
-    VAR acumulado = SUMX(FILTER(tabla, [@c] >= actual), [@c])
-    VAR total = SUMX(tabla, [@c])
+    VAR tabla = ADDCOLUMNS(ALLSELECTED(dim_causa[causa_agrupada]), "@costo", [Costo Bajas])
+    VAR acumulado = SUMX(FILTER(tabla, [@costo] >= actual), [@costo])
+    VAR total = SUMX(tabla, [@costo])
     RETURN IF(ISBLANK(actual), BLANK(), DIVIDE(acumulado, total))
 
-// [3. Tiempo] Mismo periodo del año anterior.
-Costo Bajas AA =
-    CALCULATE([Costo Bajas], SAMEPERIODLASTYEAR(dim_fecha[fecha]))
+// [Mermas] Costo de bajas solo de los N materiales con mayor costo (N = parámetro Top N). El total suma esos N.
+Costo Bajas Top N Materiales =
+    VAR n = [Valor Top N]
+    VAR top = TOPN(n, ALLSELECTED(dim_material[nombre_material]), [Costo Bajas], DESC)
+    RETURN CALCULATE([Costo Bajas], KEEPFILTERS(top))
 
-// [3. Tiempo] KPI Variación interanual. Ojo: 2021, 2022 y 2024 son periodos parciales; usar la variación del promedio mensual.
-Var. Interanual =
-    DIVIDE([Costo Bajas] - [Costo Bajas AA], [Costo Bajas AA])
+// [Mermas] Participación en el costo de bajas de cada material del Top N (vacío fuera del Top N).
+% Top N Materiales =
+    IF(NOT ISBLANK([Costo Bajas Top N Materiales]), [% del Total Bajas])
 
-// [3. Tiempo] Meses con al menos un movimiento del almacén.
+// [Calidad proveedores] Valor del material recibido en mal estado (fact_mal_estado).
+Valor Mal Estado =
+    SUM(fact_mal_estado[valor_total])
+
+// [Calidad proveedores] Unidades recibidas en mal estado. Solo comparable dentro de un mismo material.
+Cantidad Mal Estado =
+    SUM(fact_mal_estado[cantidad])
+
+// [Calidad proveedores] Número de líneas de mal estado (grano de fact_mal_estado).
+Registros Mal Estado =
+    COUNTROWS(fact_mal_estado)
+
+// [Calidad proveedores] Valor en mal estado / valor recibido (drill-across fact_mal_estado × fact_recepcion). Reemplaza a la antigua "tasa de devolución": mide lo que llega mal, no lo que se devuelve. PN-04.
+Índice Mal Estado =
+    DIVIDE([Valor Mal Estado], [Valor Recibido])
+
+// [Calidad proveedores] Líneas de mal estado / líneas de recepción: el mismo índice contado por número de eventos.
+Índice Mal Estado (eventos) =
+    DIVIDE([Registros Mal Estado], [Líneas de Recepción])
+
+// [Calidad proveedores] Valor en mal estado que el proveedor devolvió, repuso o descontó (dim_accion_mal_estado.recupera_costo).
+Valor Mal Estado Recuperado =
+    CALCULATE([Valor Mal Estado], KEEPFILTERS(dim_accion_mal_estado[recupera_costo] = TRUE()))
+
+// [Calidad proveedores] Parte del valor en mal estado que efectivamente se recuperó (devolución, reposición o descuento).
+Devolución Efectiva =
+    DIVIDE([Valor Mal Estado Recuperado], [Valor Mal Estado])
+
+// [Calidad proveedores] Valor en mal estado que no se recuperó: baja total + uso parcial aceptado por obra (es_desperdicio).
+Valor Mal Estado No Recuperado =
+    CALCULATE([Valor Mal Estado], KEEPFILTERS(dim_accion_mal_estado[es_desperdicio] = TRUE()))
+
+// [Calidad proveedores] Valor en mal estado dado de baja totalmente.
+Valor Mal Estado Baja Total =
+    CALCULATE([Valor Mal Estado], KEEPFILTERS(dim_accion_mal_estado[accion_tomada] = "Baja total del material"))
+
+// [Calidad proveedores] Índice de mal estado solo de los N proveedores con mayor índice (N = parámetro Top N).
+Índice Mal Estado Top N Proveedores =
+    VAR n = [Valor Top N]
+    VAR top = TOPN(n, FILTER(ALLSELECTED(dim_proveedor[nombre_proveedor]), NOT ISBLANK([Valor Recibido])), [Índice Mal Estado], DESC)
+    RETURN CALCULATE([Índice Mal Estado], KEEPFILTERS(top))
+
+// [Inventario] Saldo final del último mes con snapshot dentro del periodo filtrado (semiaditivo: suma materiales, no meses). Mezcla unidades: úsela por material.
+Saldo al Cierre (unidades) =
+    CALCULATE(SUM(fact_inventario_mensual[saldo_final_cantidad]), LASTNONBLANK(dim_fecha[fecha], CALCULATE(COUNTROWS(fact_inventario_mensual))))
+
+// [Inventario] Valor del saldo final (saldo × precio de referencia) del último mes con snapshot del periodo (semiaditivo).
+Valor Saldo al Cierre =
+    CALCULATE(SUM(fact_inventario_mensual[valor_saldo_final]), LASTNONBLANK(dim_fecha[fecha], CALCULATE(COUNTROWS(fact_inventario_mensual))))
+
+// [Inventario] Mes del último snapshot dentro del periodo filtrado.
+Corte del Inventario =
+    FORMAT(MAXX(LASTNONBLANK(dim_fecha[fecha], CALCULATE(COUNTROWS(fact_inventario_mensual))), dim_fecha[fecha]), "mmm yyyy")
+
+// [Inventario] Materiales cuyo saldo es negativo en el mes de corte del periodo.
+Materiales con Saldo Negativo al Cierre =
+    COALESCE(CALCULATE(COUNTROWS(fact_inventario_mensual), KEEPFILTERS(fact_inventario_mensual[saldo_negativo] = TRUE()), LASTNONBLANK(dim_fecha[fecha], CALCULATE(COUNTROWS(fact_inventario_mensual)))), 0)
+
+// [Inventario] Materiales con saldo por debajo del stock mínimo en el mes de corte del periodo.
+Alertas Bajo Stock al Cierre =
+    COALESCE(CALCULATE(COUNTROWS(fact_inventario_mensual), KEEPFILTERS(fact_inventario_mensual[bajo_stock_minimo] = TRUE()), LASTNONBLANK(dim_fecha[fecha], CALCULATE(COUNTROWS(fact_inventario_mensual)))), 0)
+
+// [Inventario] Combinaciones material × mes con saldo final negativo (evidencia del saldo inicial que la fuente no trae).
+Material-Mes con Saldo Negativo =
+    CALCULATE(COUNTROWS(fact_inventario_mensual), KEEPFILTERS(fact_inventario_mensual[saldo_negativo] = TRUE()))
+
+// [Inventario] Materiales que tuvieron saldo negativo en al menos un mes del periodo.
+Materiales con Saldo Negativo (algún mes) =
+    CALCULATE(DISTINCTCOUNT(fact_inventario_mensual[sk_material]), KEEPFILTERS(fact_inventario_mensual[saldo_negativo] = TRUE()))
+
+// [Impacto ambiental] Toneladas de residuo físico (RCD) estimadas: bajas sin pérdidas ni robos + mal estado no recuperado. Peso por unidad de referencia (dim_material). Objetivo 4.
+Toneladas RCD =
+    DIVIDE(SUM(fact_residuo_rcd[peso_kg]), 1000)
+
+// [Impacto ambiental] RCD que generan las bajas (excluye pérdidas y robos, que no dejan residuo en obra).
+Toneladas RCD de Bajas =
+    CALCULATE([Toneladas RCD], KEEPFILTERS(dim_causa[clase_causa] = "Baja"))
+
+// [Impacto ambiental] RCD del material en mal estado no recuperado (baja total o uso parcial).
+Toneladas RCD de Mal Estado =
+    CALCULATE([Toneladas RCD], KEEPFILTERS(dim_causa[clase_causa] = "Mal estado"))
+
+// [Impacto ambiental] Peso de TODAS las bajas, incluidas pérdidas y robos. NO es RCD: sirve para comparar con Toneladas RCD de Bajas.
+Toneladas Bajas (incl. pérdidas y robos) =
+    DIVIDE(SUMX(fact_baja, fact_baja[cantidad] * RELATED(dim_material[peso_kg_unidad])), 1000)
+
+// [Impacto ambiental] Peso de las bajas por pérdida o robo: material que sale de la obra y no queda como residuo.
+Toneladas Pérdidas y Robos (no RCD) =
+    [Toneladas Bajas (incl. pérdidas y robos)] - [Toneladas RCD de Bajas]
+
+// [Impacto ambiental] RCD cuya causa se origina en el almacén o en el proveedor (prevenible con mejor almacenamiento y control de recepción).
+Toneladas Prevenibles Almacén =
+    CALCULATE([Toneladas RCD], KEEPFILTERS(dim_causa[origen_causa] IN {"Almacén", "Proveedor"}))
+
+// [Impacto ambiental] Aproximación: una volqueta de 7 m³ transporta unas 10 t.
+Volquetas Equivalentes =
+    DIVIDE([Toneladas RCD], 10)
+
+// [Calidad del dato] Líneas de los cuatro procesos transaccionales (recepción + consumo + bajas + mal estado).
+Movimientos =
+    [Líneas de Recepción] + [Líneas de Salida] + [Registros Bajas] + [Registros Mal Estado]
+
+// [Calidad del dato] Movimientos sin banderas de problema / movimientos.
+% Confianza Alta =
+    DIVIDE(CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[nivel_confianza] = "Alta")), [Movimientos])
+
+// [Calidad del dato] R18: |z robusto| > 3,5 por material y proceso.
+Reg. Cantidad Atípica =
+    CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[flag_cantidad_atipica] = TRUE()))
+
+// [Calidad del dato] R14: factura de mal estado que no aparece en Entradas para ese proveedor.
+Reg. Factura No Trazable =
+    CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[flag_factura_no_trazable] = TRUE()))
+
+// [Calidad del dato] R14: misma factura y proveedor en fechas distintas.
+Reg. Factura Duplicada =
+    CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[flag_factura_duplicada] = TRUE()))
+
+// [Calidad del dato] R17: vencimiento en material no perecedero.
+Reg. Motivo Inconsistente =
+    CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[flag_motivo_inconsistente] = TRUE()))
+
+// [Calidad del dato] R15: etapa completada a partir de la fecha (Mal_Estado no trae etapa).
+Reg. Etapa Derivada =
+    CALCULATE([Movimientos], KEEPFILTERS(dim_calidad[etapa_derivada] = TRUE()))
+
+// [Calidad del dato] Bajas sin piso registrado: por eso el mapa torre × piso usa las salidas a obra.
+Bajas Sin Piso =
+    CALCULATE([Registros Bajas], KEEPFILTERS(dim_ubicacion[piso] IN {"Sin registro", "No aplica"}))
+
+// [Calidad del dato] Controles registrados por el ETL en stg.control_etl.
+Controles ETL =
+    COUNTROWS(control_etl)
+
+// [Calidad del dato] Controles de stg.control_etl sin diferencia.
+Controles Conformes =
+    CALCULATE(COUNTROWS(control_etl), KEEPFILTERS(control_etl[conforme] = TRUE()))
+
+// [Calidad del dato] Llaves (material, etapa o torre) comparadas contra la hoja resumen de la fuente.
+Llaves Comparadas =
+    DISTINCTCOUNTNOBLANK(control_etl[llave])
+
+// [Calidad del dato] Llaves cuyas medidas coinciden todas con la hoja resumen (ningún control no conforme).
+Llaves Conciliadas =
+    COUNTROWS(
+        FILTER(
+            VALUES(control_etl[llave]),
+            NOT ISBLANK(control_etl[llave])
+                && ISEMPTY(CALCULATETABLE(control_etl, control_etl[conforme] = FALSE()))
+        )
+    )
+
+// [Calidad del dato] Suma de |obtenido − esperado| de los controles (0 = conciliación exacta).
+Suma Diferencias Absolutas =
+    SUMX(control_etl, ABS(control_etl[diferencia]))
+
+// [Calidad del dato] Materiales de Kardex_Resumen conciliados / comparados (leído de stg.control_etl).
+Kardex Conciliado =
+    VAR g = "Conciliación Kardex_Resumen"
+    RETURN FORMAT(CALCULATE([Llaves Conciliadas], control_etl[grupo] = g), "#,0") & " / "
+        & FORMAT(CALCULATE([Llaves Comparadas], control_etl[grupo] = g), "#,0")
+
+// [Calidad del dato] Filas de Resumen_Etapas (etapas + TOTAL) conciliadas / comparadas.
+Resumen Etapas Conciliado =
+    VAR g = "Conciliación Resumen_Etapas"
+    RETURN FORMAT(CALCULATE([Llaves Conciliadas], control_etl[grupo] = g), "#,0") & " / "
+        & FORMAT(CALCULATE([Llaves Comparadas], control_etl[grupo] = g), "#,0")
+
+// [Calidad del dato] Filas de Resumen_Torres (torres, zona común + TOTAL) conciliadas / comparadas.
+Resumen Torres Conciliado =
+    VAR g = "Conciliación Resumen_Torres"
+    RETURN FORMAT(CALCULATE([Llaves Conciliadas], control_etl[grupo] = g), "#,0") & " / "
+        & FORMAT(CALCULATE([Llaves Comparadas], control_etl[grupo] = g), "#,0")
+
+// [Calidad del dato] Suma de |diferencias| de las tres conciliaciones contra las hojas resumen.
+Diferencia Total Conciliación =
+    CALCULATE(
+        [Suma Diferencias Absolutas],
+        KEEPFILTERS(FILTER(VALUES(control_etl[grupo]), LEFT(control_etl[grupo], 12) = "Conciliación"))
+    )
+
+// [Calidad del dato] Registros afectados por las reglas de calidad R01–R18 (stg.bitacora_calidad).
+Registros Afectados (bitácora) =
+    SUM(bitacora_calidad[registros_afectados])
+
+// [Comparativos] Costo de bajas + valor en mal estado no recuperado (baja total y uso parcial).
+Costo Desperdicio =
+    [Costo Bajas] + [Valor Mal Estado No Recuperado]
+
+// [Comparativos] Variante conservadora: costo de bajas + mal estado dado de baja totalmente (excluye el uso parcial aceptado por obra).
+Costo Desperdicio (sin uso parcial) =
+    [Costo Bajas] + [Valor Mal Estado Baja Total]
+
+// [Comparativos] Meses con al menos un movimiento (recepción, consumo, baja o mal estado). 2021, 2022 y 2024 son años parciales.
 Meses con Registro =
-    CALCULATE(DISTINCTCOUNT(dim_fecha[anio_mes]), fact_movimiento_almacen, REMOVEFILTERS(dim_tipo_movimiento))
+    COUNTROWS(FILTER(VALUES(dim_fecha[anio_mes]), [Movimientos] > 0))
 
-// [3. Tiempo] Normaliza años con periodos de ejecución distintos.
+// [Comparativos] Costo de bajas / meses con registro: comparable entre años con distinto número de meses.
 Promedio Mensual Bajas =
     DIVIDE([Costo Bajas], [Meses con Registro])
 
-// [3. Tiempo]
+// [Comparativos] Promedio mensual de bajas del año anterior.
 Promedio Mensual Bajas AA =
     CALCULATE([Promedio Mensual Bajas], SAMEPERIODLASTYEAR(dim_fecha[fecha]))
 
-// [3. Tiempo] Variación interanual comparable (sobre el promedio mensual).
-Var. Promedio Mensual =
+// [Comparativos] Variación del promedio mensual de bajas frente al año anterior (no se compara el total anual de años parciales).
+Var. Promedio Mensual Bajas =
     DIVIDE([Promedio Mensual Bajas] - [Promedio Mensual Bajas AA], [Promedio Mensual Bajas AA])
 
-// [4. Proveedores] Devoluciones, descuentos y reposiciones.
-Valor Mal Estado Recuperado =
-    CALCULATE([Valor Mal Estado], dim_tipo_movimiento[recupera_costo] = TRUE())
+// [Comparativos] Promedio mensual de bajas / promedio mensual del primer año con bajas (2021).
+Veces vs Primer Año (Promedio Mensual Bajas) =
+    VAR primerAnio = INT(CALCULATE(MIN(fact_baja[sk_fecha]), REMOVEFILTERS(dim_fecha)) / 10000)
+    VAR base = CALCULATE([Promedio Mensual Bajas], REMOVEFILTERS(dim_fecha), dim_fecha[anio] = primerAnio)
+    RETURN DIVIDE([Promedio Mensual Bajas], base)
 
-// [4. Proveedores] Baja total o uso parcial: se vuelve desperdicio.
-Valor Mal Estado Perdido =
-    CALCULATE([Valor Mal Estado], dim_tipo_movimiento[es_desperdicio] = TRUE())
+// [Comparativos] Valor en mal estado / meses con registro.
+Promedio Mensual Mal Estado =
+    DIVIDE([Valor Mal Estado], [Meses con Registro])
 
-// [4. Proveedores]
-% Mal Estado Recuperado =
-    DIVIDE([Valor Mal Estado Recuperado], [Valor Mal Estado])
+// [Comparativos] Promedio mensual de mal estado del año anterior.
+Promedio Mensual Mal Estado AA =
+    CALCULATE([Promedio Mensual Mal Estado], SAMEPERIODLASTYEAR(dim_fecha[fecha]))
 
-// [5. Ambiental] Peso estimado de todas las bajas (incluye pérdidas y robos).
-Toneladas Bajas =
-    CALCULATE(SUMX(fact_movimiento_almacen, fact_movimiento_almacen[cantidad] * RELATED(factor_peso_material[kg_por_unidad])), dim_tipo_movimiento[clase] = "Baja") / 1000
+// [Comparativos] Variación del promedio mensual de mal estado frente al año anterior.
+Var. Promedio Mensual Mal Estado =
+    DIVIDE([Promedio Mensual Mal Estado] - [Promedio Mensual Mal Estado AA], [Promedio Mensual Mal Estado AA])
 
-// [5. Ambiental] Residuo físico generado en obra: bajas sin pérdida/robo + mal estado no recuperado. Factores de peso aproximados.
-Toneladas RCD Estimadas =
-    VAR bajasFisicas =
-        CALCULATE(SUMX(fact_movimiento_almacen, fact_movimiento_almacen[cantidad] * RELATED(factor_peso_material[kg_por_unidad])), dim_tipo_movimiento[clase] = "Baja", KEEPFILTERS(dim_tipo_movimiento[causa_agrupada] <> "Control y seguridad"))
-    VAR malEstadoPerdido =
-        CALCULATE(SUMX(fact_movimiento_almacen, fact_movimiento_almacen[cantidad] * RELATED(factor_peso_material[kg_por_unidad])), dim_tipo_movimiento[clase] = "Mal estado", KEEPFILTERS(dim_tipo_movimiento[es_desperdicio] = TRUE()))
-    RETURN DIVIDE(bajasFisicas + malEstadoPerdido, 1000)
+// [Comparativos] Toneladas RCD / meses con registro.
+Promedio Mensual Toneladas RCD =
+    DIVIDE([Toneladas RCD], [Meses con Registro])
 
-// [5. Ambiental] RCD que se evitaría con mejor almacenamiento y control de recepción.
-Toneladas Prevenibles Almacén =
-    CALCULATE([Toneladas RCD Estimadas], KEEPFILTERS(dim_tipo_movimiento[origen_causa] IN {"Almacén", "Proveedor"}))
+// [Títulos dinámicos] Años seleccionados.
+Texto Año =
+    IF(
+        ISFILTERED(dim_fecha[anio]),
+        "Año " & CONCATENATEX(VALUES(dim_fecha[anio]), dim_fecha[anio], ", ", dim_fecha[anio], ASC),
+        "jul 2021 – oct 2024"
+    )
 
-// [5. Ambiental] Aproximación: una volqueta de 7 m3 transporta unas 10 t.
-Volquetas Equivalentes =
-    DIVIDE([Toneladas RCD Estimadas], 10)
+// [Títulos dinámicos] Etapas seleccionadas.
+Texto Etapa =
+    IF(
+        ISFILTERED(dim_ubicacion[etapa_constructiva]),
+        CONCATENATEX(VALUES(dim_ubicacion[etapa_constructiva]), dim_ubicacion[etapa_constructiva], ", ", dim_ubicacion[etapa_constructiva], ASC),
+        "todas las etapas"
+    )
 
-// [6. Calidad]
-% Confianza Alta =
-    DIVIDE(CALCULATE([Movimientos], dim_calidad[nivel_confianza] = "Alta"), [Movimientos])
+// [Títulos dinámicos] Torres o zonas seleccionadas.
+Texto Torre =
+    IF(
+        ISFILTERED(dim_ubicacion[torre_zona]),
+        CONCATENATEX(VALUES(dim_ubicacion[torre_zona]), dim_ubicacion[torre_zona], ", ", dim_ubicacion[torre_zona], ASC),
+        "todas las torres y zonas"
+    )
 
-// [6. Calidad] z robusto > 3,5.
-Reg. Cantidad Atípica =
-    CALCULATE([Movimientos], dim_calidad[flag_cantidad_atipica] = TRUE())
+// [Títulos dinámicos] Categorías de material seleccionadas.
+Texto Categoría =
+    IF(
+        ISFILTERED(dim_material[categoria]),
+        CONCATENATEX(VALUES(dim_material[categoria]), dim_material[categoria], ", ", dim_material[categoria], ASC),
+        "todas las categorías"
+    )
 
-// [6. Calidad]
-Reg. Factura No Trazable =
-    CALCULATE([Movimientos], dim_calidad[flag_factura_no_trazable] = TRUE())
+// [Títulos dinámicos] Proveedores seleccionados.
+Texto Proveedor =
+    IF(
+        ISFILTERED(dim_proveedor[nombre_proveedor]),
+        CONCATENATEX(VALUES(dim_proveedor[nombre_proveedor]), dim_proveedor[nombre_proveedor], ", ", dim_proveedor[nombre_proveedor], ASC),
+        "todos los proveedores"
+    )
 
-// [6. Calidad]
-Reg. Factura Duplicada =
-    CALCULATE([Movimientos], dim_calidad[flag_factura_duplicada] = TRUE())
+// [Títulos dinámicos] Resumen de la selección actual (año, etapa, torre y categoría).
+Subtítulo Filtros =
+    [Texto Año] & " · " & [Texto Etapa] & " · " & [Texto Torre] & " · " & [Texto Categoría]
 
-// [6. Calidad] Vencimiento en material no perecedero.
-Reg. Motivo Inconsistente =
-    CALCULATE([Movimientos], dim_calidad[flag_motivo_inconsistente] = TRUE())
+// [Títulos dinámicos] Resumen de la selección en la página de abastecimiento.
+Subtítulo Abastecimiento =
+    [Texto Año] & " · " & [Texto Etapa] & " · " & [Texto Proveedor] & " · " & [Texto Categoría]
 
-// [6. Calidad]
-Reg. Etapa Derivada =
-    CALCULATE([Movimientos], dim_calidad[etapa_derivada] = TRUE())
+// [Títulos dinámicos] Título del gráfico por categoría según la métrica elegida.
+Título Métrica Categoría =
+    SELECTEDVALUE('Métrica principal'[Métrica principal], "Costo ($)") & " de las bajas por categoría de material · " & [Texto Año]
 
-// [6. Calidad] Bajas sin piso registrado: limita el mapa torre x piso.
-Bajas Sin Piso =
-    CALCULATE([Registros Bajas], dim_ubicacion[piso] IN {"Sin registro", "No aplica"})
+// [Títulos dinámicos] Título del gráfico por torre según la métrica elegida.
+Título Métrica Torre =
+    SELECTEDVALUE('Métrica principal'[Métrica principal], "Costo ($)") & " de las bajas por torre o zona · " & [Texto Año]
+
+// [Títulos dinámicos] Título del Pareto de causas.
+Título Pareto =
+    "Pareto de causas de baja (costo y % acumulado) · " & [Texto Año] & " · " & [Texto Etapa]
+
+// [Títulos dinámicos] Título de la tabla de materiales con mayor costo de bajas.
+Título Top N Materiales =
+    "Top " & [Valor Top N] & " materiales por costo de bajas · " & [Texto Año]
+
+// [Títulos dinámicos] Título del gráfico de índice de mal estado por proveedor.
+Título Top N Proveedores =
+    "Índice de mal estado por proveedor (top " & [Valor Top N] & ") · " & [Texto Año]
+
+// [Títulos dinámicos] Título de la página de detalle (obtener detalles).
+Título Detalle Material =
+    "Detalle de material: " & SELECTEDVALUE(dim_material[nombre_material], "varios materiales")
+        & " · " & SELECTEDVALUE(dim_material[categoria], "") & " · unidad: " & SELECTEDVALUE(dim_material[unidad_medida], "")
+
+// [Top N] Valor elegido en el parámetro Top N (10 si no hay selección). (tabla 'Top N' = GENERATESERIES(5, 30, 5))
+Valor Top N =
+    SELECTEDVALUE('Top N'[Top N], 10)
+
+// Parámetro de campos 'Métrica principal' (tabla calculada):
+Métrica principal = {
+    ("Costo ($)", NAMEOF('Medidas'[Costo Bajas]), 0),
+    ("Cantidad (unidades de cada material)", NAMEOF('Medidas'[Cantidad Bajas]), 1),
+    ("Toneladas (peso de las bajas, incl. pérdidas y robos)", NAMEOF('Medidas'[Toneladas Bajas (incl. pérdidas y robos)]), 2)
+}
