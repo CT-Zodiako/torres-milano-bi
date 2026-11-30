@@ -1,0 +1,78 @@
+orden,codigo,regla,dimension_calidad,hoja,tratamiento,tipo,registros_afectados
+1,R01,"Normalizar textos (Unicode, espacios)",Consistencia,Materiales,Recortar y unificar espacios,corrección,0
+2,R02,Código de material duplicado,Unicidad,Materiales,Conservar el primero,exclusión,0
+3,R01,"Normalizar textos (Unicode, espacios)",Consistencia,Proveedores,Recortar y unificar espacios,corrección,0
+4,R02,Proveedor duplicado,Unicidad,Proveedores,Conservar el primero,exclusión,0
+5,R01,"Normalizar textos (Unicode, espacios)",Consistencia,Etapas,Recortar y unificar espacios,corrección,0
+6,R01,"Normalizar textos (Unicode, espacios)",Consistencia,Entradas,Recortar y unificar espacios,corrección,0
+7,R03,Fecha o medida no convertible,Validez,Entradas,Excluir y reportar,exclusión,0
+8,R04,Columna 100 % vacía (Observaciones),Completitud,Entradas,Eliminar la columna,informativo,3800
+9,R05,Identificador duplicado,Unicidad,Entradas,Conservar un registro,exclusión,0
+10,R05,Fila idéntica con otro ID (posible doble registro),Unicidad,Entradas,Marcar para revisión,marca,0
+11,R06,Medida ≤ 0 o fecha fuera de 2021–2024,Validez,Entradas,Excluir y reportar,exclusión,0
+12,R07,Valor_Total ≠ Cantidad × Precio_Unitario,Exactitud,Entradas,Recalcular,corrección,0
+13,R08,Dia_Semana no coincide con la fecha,Consistencia,Entradas,Eliminar (se deriva en dim_fecha),informativo,0
+14,R09,Material sin correspondencia en la maestra,Integridad,Entradas,Asignar miembro -1 «No identificado»,marca,0
+15,R09,Nombre/categoría/unidad distinto de la maestra,Consistencia,Entradas,Prevalece la maestra; se eliminan las columnas,informativo,0
+16,R01,"Normalizar textos (Unicode, espacios)",Consistencia,Salidas,Recortar y unificar espacios,corrección,0
+17,R03,Fecha o medida no convertible,Validez,Salidas,Excluir y reportar,exclusión,0
+18,R04,Columna 100 % vacía (Observaciones),Completitud,Salidas,Eliminar la columna,informativo,14500
+19,R05,Identificador duplicado,Unicidad,Salidas,Conservar un registro,exclusión,0
+20,R05,Fila idéntica con otro ID (posible doble registro),Unicidad,Salidas,Marcar para revisión,marca,0
+21,R06,Medida ≤ 0 o fecha fuera de 2021–2024,Validez,Salidas,Excluir y reportar,exclusión,0
+22,R07,Valor_Total ≠ Cantidad × Precio_Unitario,Exactitud,Salidas,Recalcular,corrección,0
+23,R08,Dia_Semana no coincide con la fecha,Consistencia,Salidas,Eliminar (se deriva en dim_fecha),informativo,0
+24,R09,Material sin correspondencia en la maestra,Integridad,Salidas,Asignar miembro -1 «No identificado»,marca,0
+25,R09,Nombre/categoría/unidad distinto de la maestra,Consistencia,Salidas,Prevalece la maestra; se eliminan las columnas,informativo,0
+26,R01,"Normalizar textos (Unicode, espacios)",Consistencia,Bajas,Recortar y unificar espacios,corrección,0
+27,R03,Fecha o medida no convertible,Validez,Bajas,Excluir y reportar,exclusión,0
+28,R04,Columna 100 % vacía (Observaciones),Completitud,Bajas,Eliminar la columna,informativo,1000
+29,R05,Identificador duplicado,Unicidad,Bajas,Conservar un registro,exclusión,0
+30,R05,Fila idéntica con otro ID (posible doble registro),Unicidad,Bajas,Marcar para revisión,marca,0
+31,R06,Medida ≤ 0 o fecha fuera de 2021–2024,Validez,Bajas,Excluir y reportar,exclusión,0
+32,R07,Valor_Total ≠ Cantidad × Precio_Unitario,Exactitud,Bajas,Recalcular,corrección,0
+33,R08,Dia_Semana no coincide con la fecha,Consistencia,Bajas,Eliminar (se deriva en dim_fecha),informativo,0
+34,R09,Material sin correspondencia en la maestra,Integridad,Bajas,Asignar miembro -1 «No identificado»,marca,0
+35,R09,Nombre/categoría/unidad distinto de la maestra,Consistencia,Bajas,Prevalece la maestra; se eliminan las columnas,informativo,0
+36,R01,"Normalizar textos (Unicode, espacios)",Consistencia,Mal_Estado,Recortar y unificar espacios,corrección,0
+37,R03,Fecha o medida no convertible,Validez,Mal_Estado,Excluir y reportar,exclusión,0
+38,R04,Columna 100 % vacía (Observaciones),Completitud,Mal_Estado,Eliminar la columna,informativo,700
+39,R05,Identificador duplicado,Unicidad,Mal_Estado,Conservar un registro,exclusión,0
+40,R05,Fila idéntica con otro ID (posible doble registro),Unicidad,Mal_Estado,Marcar para revisión,marca,0
+41,R06,Medida ≤ 0 o fecha fuera de 2021–2024,Validez,Mal_Estado,Excluir y reportar,exclusión,0
+42,R07,Valor_Total ≠ Cantidad × Precio_Unitario,Exactitud,Mal_Estado,Recalcular,corrección,0
+43,R08,Dia_Semana no coincide con la fecha,Consistencia,Mal_Estado,Eliminar (se deriva en dim_fecha),informativo,0
+44,R09,Material sin correspondencia en la maestra,Integridad,Mal_Estado,Asignar miembro -1 «No identificado»,marca,0
+45,R09,Nombre/categoría/unidad distinto de la maestra,Consistencia,Mal_Estado,Prevalece la maestra; se eliminan las columnas,informativo,0
+46,R10,Homologar torre/zona al dominio estándar,Consistencia,Salidas,Torre A–E / Zona común,informativo,14500
+47,R10,Destino distinto de la torre,Consistencia,Salidas,Prevalece Torre; se elimina Destino,informativo,0
+48,R11,Piso vacío en Zona común,Completitud,Salidas,«No aplica»,corrección,1379
+49,R11,Piso vacío en torre,Completitud,Salidas,«Sin registro»,corrección,0
+50,R12,Nombre propio en Autorizado_Por,Confidencialidad,Salidas,Reemplazar por el rol,corrección,4909
+51,R10,Homologar torre/zona al dominio estándar,Consistencia,Bajas,Torre A–E / Zona común,informativo,1000
+52,R11,Bajas sin piso en la fuente (torres),Completitud,Bajas,«Sin registro»,corrección,612
+53,R11,Bajas en Zona común,Completitud,Bajas,«No aplica»,corrección,388
+54,R12,Nombres en Responsable_Registro,Confidencialidad,Bajas,Excluir la columna,informativo,1000
+55,R13,Proveedor sin correspondencia en la maestra,Integridad,Entradas,Asignar miembro -1,marca,0
+56,R14,Misma factura y proveedor en fechas distintas,Unicidad,Entradas,Marcar en dim_calidad,marca,12
+57,R12,Nombres en Recibido_Por,Confidencialidad,Entradas,Excluir la columna,informativo,3800
+58,R15,Etapa derivada de la fecha (cronograma de Ejecución),Completitud,Mal_Estado,Completar Etapa,corrección,700
+59,R15,Fecha fuera de todo periodo de Ejecución,Completitud,Mal_Estado,«Sin etapa»,marca,0
+60,R13,Proveedor sin correspondencia en la maestra,Integridad,Mal_Estado,Asignar miembro -1,marca,0
+61,R14,Factura de mal estado no encontrada en Entradas,Integridad,Mal_Estado,Marcar en dim_calidad,marca,698
+62,R14,Misma factura y proveedor en fechas distintas,Unicidad,Mal_Estado,Marcar en dim_calidad,marca,0
+63,R12,Nombres en Recibido_Por,Confidencialidad,Mal_Estado,Excluir la columna,informativo,700
+64,R16,Torre que no pertenece a la etapa registrada,Consistencia,Entradas,Marcar y reportar,marca,0
+65,R16,Fecha fuera del periodo de Ejecución de su etapa,Consistencia,Entradas,Marcar y reportar,marca,0
+66,R16,Torre que no pertenece a la etapa registrada,Consistencia,Salidas,Marcar y reportar,marca,0
+67,R16,Fecha fuera del periodo de Ejecución de su etapa,Consistencia,Salidas,Marcar y reportar,marca,0
+68,R16,Torre que no pertenece a la etapa registrada,Consistencia,Bajas,Marcar y reportar,marca,0
+69,R16,Fecha fuera del periodo de Ejecución de su etapa,Consistencia,Bajas,Marcar y reportar,marca,0
+70,R16,Torre que no pertenece a la etapa registrada,Consistencia,Mal_Estado,Marcar y reportar,marca,0
+71,R16,Fecha fuera del periodo de Ejecución de su etapa,Consistencia,Mal_Estado,Marcar y reportar,marca,0
+72,R18,Cantidad atípica (|z robusto| > 3.5),Exactitud,Entradas,Marcar en dim_calidad,marca,263
+73,R18,Cantidad atípica (|z robusto| > 3.5),Exactitud,Salidas,Marcar en dim_calidad,marca,960
+74,R17,Vencimiento en material no perecedero,Exactitud,Bajas,Marcar en dim_calidad,marca,105
+75,R18,Cantidad atípica (|z robusto| > 3.5),Exactitud,Bajas,Marcar en dim_calidad,marca,62
+76,R17,Vencimiento en material no perecedero,Exactitud,Mal_Estado,Marcar en dim_calidad,marca,96
+77,R18,Cantidad atípica (|z robusto| > 3.5),Exactitud,Mal_Estado,Marcar en dim_calidad,marca,58

@@ -1,0 +1,8 @@
+sk_accion_mal_estado,accion_tomada,recupera_costo,es_desperdicio
+-1,No aplica,False,False
+1,Baja total del material,False,True
+2,Descuento aplicado en factura,True,False
+3,Devolución parcial a proveedor,True,False
+4,Devolución total a proveedor,True,False
+5,Reposición por el proveedor,True,False
+6,Uso parcial aceptado por obra,False,True

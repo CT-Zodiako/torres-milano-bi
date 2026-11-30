@@ -1,0 +1,14 @@
+sk_causa,clase_causa,motivo_detalle,causa_agrupada,origen_causa,genera_residuo_fisico
+1,Baja,Deterioro por almacenamiento prolongado,Almacenamiento,Almacén,True
+2,Baja,Pérdida en almacén,Control y seguridad,Almacén,False
+3,Baja,Robo,Control y seguridad,Almacén,False
+4,Baja,Rotura por mal apilamiento,Almacenamiento,Almacén,True
+5,Baja,Vencimiento (material perecedero: cemento/pegantes),Vencimiento / rotación,Almacén,True
+6,Baja,Daño durante manipulación en obra,Manipulación en obra,Obra,True
+7,Baja,Merma de instalación,Proceso constructivo,Obra,True
+8,Mal estado,Defecto de fábrica,Calidad del producto,Proveedor,True
+9,Mal estado,Empaque abierto o incompleto,Transporte y empaque,Proveedor,True
+10,Mal estado,Faltante en el embalaje,Transporte y empaque,Proveedor,True
+11,Mal estado,Golpeado/roto en transporte,Transporte y empaque,Proveedor,True
+12,Mal estado,Humedad / corrosión,Calidad del producto,Proveedor,True
+13,Mal estado,Producto vencido al llegar,Calidad del producto,Proveedor,True

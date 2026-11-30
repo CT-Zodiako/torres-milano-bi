@@ -1,0 +1,10 @@
+# Entorno del ETL (02_ETL_Torres_Milano.ipynb) · Python 3.12
+pandas==2.2.3
+numpy==2.2.6
+openpyxl==3.1.5
+SQLAlchemy==2.0.36
+psycopg[binary]==3.2.3
+# Ejecución del cuaderno desde la terminal (jupyter nbconvert --execute)
+nbconvert==7.16.4
+nbclient==0.10.2
+ipykernel==6.29.5

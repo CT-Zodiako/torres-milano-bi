@@ -1,0 +1,70 @@
+# =====================================================================
+#  Torres de Milano · PostgreSQL 18 + pgAdmin 4 (entorno local de demostración)
+#
+#  Uso (desde esta carpeta):   docker compose up -d
+#  Credenciales: valores de demostración local, NO secretos (ver README.md).
+#  Los puertos se publican solo en 127.0.0.1 (este equipo).
+#
+#  Para agregar otro servicio (por ejemplo Metabase) basta con declararlo
+#  bajo `services:` en la red `torres_milano` y apuntarlo al host `postgres`,
+#  puerto 5432 (puerto interno de la red de Docker).
+# =====================================================================
+name: torres_milano
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: torres_milano_postgres
+    environment:
+      POSTGRES_DB: torres_milano
+      POSTGRES_USER: torres
+      POSTGRES_PASSWORD: torres
+    ports:
+      # Puerto del equipo configurable; por defecto 5433 (ver README.md, sección «Puertos»).
+      - "127.0.0.1:${TM_PG_PUERTO:-5433}:5432"
+    volumes:
+      # PostgreSQL 18 guarda los datos en /var/lib/postgresql/18/docker.
+      - pg_datos:/var/lib/postgresql
+      # Carpeta del proyecto (solo lectura) para ejecutar el DDL y las pruebas
+      # con el psql del contenedor: psql -f /proyecto/sql/99_pruebas.sql
+      - ..:/proyecto:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U torres -d torres_milano"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [torres_milano]
+
+  pgadmin:
+    image: dpage/pgadmin4:9.19
+    container_name: torres_milano_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@torresmilano.com
+      PGADMIN_DEFAULT_PASSWORD: torres
+      # Modo escritorio: sin pantalla de inicio de sesión (solo escucha en 127.0.0.1).
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      PGADMIN_SERVER_JSON_FILE: /pgadmin4/servers.json
+    # libpq exige que el archivo de contraseñas tenga permisos 0600: se copia
+    # al volumen de pgAdmin antes de arrancar.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - cp /pgadmin4/pgpass.origen /var/lib/pgadmin/pgpass && chmod 600 /var/lib/pgadmin/pgpass && exec /entrypoint.sh
+    ports:
+      - "127.0.0.1:5050:80"
+    volumes:
+      - pgadmin_datos:/var/lib/pgadmin
+      - ./servers.json:/pgadmin4/servers.json:ro
+      - ./pgpass:/pgadmin4/pgpass.origen:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [torres_milano]
+
+volumes:
+  pg_datos:
+  pgadmin_datos:
+
+networks:
+  torres_milano:

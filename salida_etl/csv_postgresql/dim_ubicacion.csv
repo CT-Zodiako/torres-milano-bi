@@ -1,0 +1,63 @@
+sk_ubicacion,etapa_constructiva,alcance_etapa,tipo_ubicacion,torre_zona,piso,piso_orden
+-1,No aplica,No aplica,No aplica,No aplica,No aplica,0
+1,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Almacén,Almacén,No aplica,0
+2,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Sin registro,0
+3,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Piso 01,1
+4,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Piso 02,2
+5,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Piso 03,3
+6,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Piso 04,4
+7,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Piso 05,5
+8,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Piso 06,6
+9,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Piso 07,7
+10,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Piso 08,8
+11,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Piso 09,9
+12,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre A,Piso 10,10
+13,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Sin registro,0
+14,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Piso 01,1
+15,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Piso 02,2
+16,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Piso 03,3
+17,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Piso 04,4
+18,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Piso 05,5
+19,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Piso 06,6
+20,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Piso 07,7
+21,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Piso 08,8
+22,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Piso 09,9
+23,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Torre,Torre B,Piso 10,10
+24,Etapa 1,"Parqueaderos, portería, shut de basuras, vías de acceso y circulación interna, parqueaderos de la etapa",Zona común,Zona común,No aplica,0
+25,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Almacén,Almacén,No aplica,0
+26,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Sin registro,0
+27,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Piso 01,1
+28,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Piso 02,2
+29,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Piso 03,3
+30,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Piso 04,4
+31,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Piso 05,5
+32,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Piso 06,6
+33,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Piso 07,7
+34,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Piso 08,8
+35,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Piso 09,9
+36,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre C,Piso 10,10
+37,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Sin registro,0
+38,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Piso 01,1
+39,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Piso 02,2
+40,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Piso 03,3
+41,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Piso 04,4
+42,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Piso 05,5
+43,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Piso 06,6
+44,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Piso 07,7
+45,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Piso 08,8
+46,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Piso 09,9
+47,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Torre,Torre D,Piso 10,10
+48,Etapa 2,"Andenes, parqueaderos de la etapa, tanque de almacenamiento de agua, cuarto planta eléctrica",Zona común,Zona común,No aplica,0
+49,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Almacén,Almacén,No aplica,0
+50,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Sin registro,0
+51,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Piso 01,1
+52,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Piso 02,2
+53,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Piso 03,3
+54,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Piso 04,4
+55,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Piso 05,5
+56,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Piso 06,6
+57,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Piso 07,7
+58,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Piso 08,8
+59,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Piso 09,9
+60,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Torre,Torre E,Piso 10,10
+61,Etapa 3,"Locales comerciales, parqueaderos de la zona, andenes, cancha de fútbol y sendero ecológico",Zona común,Zona común,No aplica,0
