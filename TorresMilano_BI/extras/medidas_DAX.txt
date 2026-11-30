@@ -1,0 +1,155 @@
+// [1. Base] Suma de valor_total (medida aditiva).
+Valor Total =
+    SUM(fact_movimiento_almacen[valor_total])
+
+// [1. Base] Solo tiene sentido por material y unidad de medida.
+Cantidad Total =
+    SUM(fact_movimiento_almacen[cantidad])
+
+// [1. Base] Número de líneas de movimiento (grano).
+Movimientos =
+    COUNTROWS(fact_movimiento_almacen)
+
+// [1. Base] Medida no aditiva: se recalcula como valor/cantidad.
+Precio Unitario Promedio =
+    DIVIDE([Valor Total], [Cantidad Total])
+
+// [2. KPI] KPI Costo total de bajas (PN-01).
+Costo Bajas =
+    CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Baja")
+
+// [2. KPI] Reportar por material.
+Cantidad Bajas =
+    CALCULATE([Cantidad Total], dim_tipo_movimiento[clase] = "Baja")
+
+// [2. KPI]
+Registros Bajas =
+    CALCULATE([Movimientos], dim_tipo_movimiento[clase] = "Baja")
+
+// [2. KPI]
+Valor Salidas =
+    CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Salida")
+
+// [2. KPI]
+Valor Entradas =
+    CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Entrada")
+
+// [2. KPI]
+Valor Mal Estado =
+    CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Mal estado")
+
+// [2. KPI]
+Registros Mal Estado =
+    CALCULATE([Movimientos], dim_tipo_movimiento[clase] = "Mal estado")
+
+// [2. KPI] KPI % de mermas: bajas / salidas (PN-02 por torre).
+% Mermas =
+    DIVIDE([Costo Bajas], [Valor Salidas])
+
+// [2. KPI] KPI Tasa de devolución a proveedores (PN-04).
+Tasa Devolución =
+    DIVIDE([Valor Mal Estado], [Valor Entradas])
+
+// [2. KPI] KPI Participación por causa (PN-03).
+Participación Causa =
+    DIVIDE([Costo Bajas], CALCULATE([Costo Bajas], REMOVEFILTERS(dim_tipo_movimiento)))
+
+// [2. KPI] Participación de cada material en el costo total de bajas.
+% del Total Bajas =
+    DIVIDE([Costo Bajas], CALCULATE([Costo Bajas], REMOVEFILTERS(dim_material)))
+
+// [2. KPI] Parte del costo de bajas que se origina en el almacén (no en la obra).
+% Bajas Origen Almacén =
+    DIVIDE(CALCULATE([Costo Bajas], dim_tipo_movimiento[origen_causa] = "Almacén"), CALCULATE([Costo Bajas], REMOVEFILTERS(dim_tipo_movimiento)))
+
+// [2. KPI] Porcentaje acumulado para el diagrama de Pareto (PN-03).
+Pareto Causas % =
+    VAR actual = [Costo Bajas]
+    VAR tabla = ADDCOLUMNS(ALLSELECTED(dim_tipo_movimiento[causa_agrupada]), "@c", [Costo Bajas])
+    VAR acumulado = SUMX(FILTER(tabla, [@c] >= actual), [@c])
+    VAR total = SUMX(tabla, [@c])
+    RETURN IF(ISBLANK(actual), BLANK(), DIVIDE(acumulado, total))
+
+// [3. Tiempo] Mismo periodo del año anterior.
+Costo Bajas AA =
+    CALCULATE([Costo Bajas], SAMEPERIODLASTYEAR(dim_fecha[fecha]))
+
+// [3. Tiempo] KPI Variación interanual. Ojo: 2021, 2022 y 2024 son periodos parciales; usar la variación del promedio mensual.
+Var. Interanual =
+    DIVIDE([Costo Bajas] - [Costo Bajas AA], [Costo Bajas AA])
+
+// [3. Tiempo] Meses con al menos un movimiento del almacén.
+Meses con Registro =
+    CALCULATE(DISTINCTCOUNT(dim_fecha[anio_mes]), fact_movimiento_almacen, REMOVEFILTERS(dim_tipo_movimiento))
+
+// [3. Tiempo] Normaliza años con periodos de ejecución distintos.
+Promedio Mensual Bajas =
+    DIVIDE([Costo Bajas], [Meses con Registro])
+
+// [3. Tiempo]
+Promedio Mensual Bajas AA =
+    CALCULATE([Promedio Mensual Bajas], SAMEPERIODLASTYEAR(dim_fecha[fecha]))
+
+// [3. Tiempo] Variación interanual comparable (sobre el promedio mensual).
+Var. Promedio Mensual =
+    DIVIDE([Promedio Mensual Bajas] - [Promedio Mensual Bajas AA], [Promedio Mensual Bajas AA])
+
+// [4. Proveedores] Devoluciones, descuentos y reposiciones.
+Valor Mal Estado Recuperado =
+    CALCULATE([Valor Mal Estado], dim_tipo_movimiento[recupera_costo] = TRUE())
+
+// [4. Proveedores] Baja total o uso parcial: se vuelve desperdicio.
+Valor Mal Estado Perdido =
+    CALCULATE([Valor Mal Estado], dim_tipo_movimiento[es_desperdicio] = TRUE())
+
+// [4. Proveedores]
+% Mal Estado Recuperado =
+    DIVIDE([Valor Mal Estado Recuperado], [Valor Mal Estado])
+
+// [5. Ambiental] Peso estimado de todas las bajas (incluye pérdidas y robos).
+Toneladas Bajas =
+    CALCULATE(SUMX(fact_movimiento_almacen, fact_movimiento_almacen[cantidad] * RELATED(factor_peso_material[kg_por_unidad])), dim_tipo_movimiento[clase] = "Baja") / 1000
+
+// [5. Ambiental] Residuo físico generado en obra: bajas sin pérdida/robo + mal estado no recuperado. Factores de peso aproximados.
+Toneladas RCD Estimadas =
+    VAR bajasFisicas =
+        CALCULATE(SUMX(fact_movimiento_almacen, fact_movimiento_almacen[cantidad] * RELATED(factor_peso_material[kg_por_unidad])), dim_tipo_movimiento[clase] = "Baja", KEEPFILTERS(dim_tipo_movimiento[causa_agrupada] <> "Control y seguridad"))
+    VAR malEstadoPerdido =
+        CALCULATE(SUMX(fact_movimiento_almacen, fact_movimiento_almacen[cantidad] * RELATED(factor_peso_material[kg_por_unidad])), dim_tipo_movimiento[clase] = "Mal estado", KEEPFILTERS(dim_tipo_movimiento[es_desperdicio] = TRUE()))
+    RETURN DIVIDE(bajasFisicas + malEstadoPerdido, 1000)
+
+// [5. Ambiental] RCD que se evitaría con mejor almacenamiento y control de recepción.
+Toneladas Prevenibles Almacén =
+    CALCULATE([Toneladas RCD Estimadas], KEEPFILTERS(dim_tipo_movimiento[origen_causa] IN {"Almacén", "Proveedor"}))
+
+// [5. Ambiental] Aproximación: una volqueta de 7 m3 transporta unas 10 t.
+Volquetas Equivalentes =
+    DIVIDE([Toneladas RCD Estimadas], 10)
+
+// [6. Calidad]
+% Confianza Alta =
+    DIVIDE(CALCULATE([Movimientos], dim_calidad[nivel_confianza] = "Alta"), [Movimientos])
+
+// [6. Calidad] z robusto > 3,5.
+Reg. Cantidad Atípica =
+    CALCULATE([Movimientos], dim_calidad[flag_cantidad_atipica] = TRUE())
+
+// [6. Calidad]
+Reg. Factura No Trazable =
+    CALCULATE([Movimientos], dim_calidad[flag_factura_no_trazable] = TRUE())
+
+// [6. Calidad]
+Reg. Factura Duplicada =
+    CALCULATE([Movimientos], dim_calidad[flag_factura_duplicada] = TRUE())
+
+// [6. Calidad] Vencimiento en material no perecedero.
+Reg. Motivo Inconsistente =
+    CALCULATE([Movimientos], dim_calidad[flag_motivo_inconsistente] = TRUE())
+
+// [6. Calidad]
+Reg. Etapa Derivada =
+    CALCULATE([Movimientos], dim_calidad[etapa_derivada] = TRUE())
+
+// [6. Calidad] Bajas sin piso registrado: limita el mapa torre x piso.
+Bajas Sin Piso =
+    CALCULATE([Registros Bajas], dim_ubicacion[piso] IN {"Sin registro", "No aplica"})

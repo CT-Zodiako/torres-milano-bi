@@ -1,0 +1,130 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "banderas",
+  "position": {
+    "x": 20,
+    "y": 196,
+    "z": 7000,
+    "height": 300,
+    "width": 400,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "multiRowCard",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Reg. Cantidad Atípica"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Reg. Cantidad Atípica",
+              "nativeQueryRef": "Reg. Cantidad Atípica"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Reg. Factura No Trazable"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Reg. Factura No Trazable",
+              "nativeQueryRef": "Reg. Factura No Trazable"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Reg. Factura Duplicada"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Reg. Factura Duplicada",
+              "nativeQueryRef": "Reg. Factura Duplicada"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Reg. Motivo Inconsistente"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Reg. Motivo Inconsistente",
+              "nativeQueryRef": "Reg. Motivo Inconsistente"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Reg. Etapa Derivada"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Reg. Etapa Derivada",
+              "nativeQueryRef": "Reg. Etapa Derivada"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Bajas Sin Piso"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Bajas Sin Piso",
+              "nativeQueryRef": "Bajas Sin Piso"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Registros marcados por regla'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

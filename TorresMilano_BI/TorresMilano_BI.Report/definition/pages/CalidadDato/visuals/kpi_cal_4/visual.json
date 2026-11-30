@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "kpi_cal_4",
+  "position": {
+    "x": 956,
+    "y": 84,
+    "z": 6000,
+    "height": 100,
+    "width": 302,
+    "tabOrder": 6000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Reg. Factura No Trazable"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Reg. Factura No Trazable",
+              "nativeQueryRef": "Reg. Factura No Trazable"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

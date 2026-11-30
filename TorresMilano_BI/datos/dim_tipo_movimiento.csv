@@ -1,0 +1,47 @@
+sk_tipo_movimiento,clase,motivo_detalle,causa_agrupada,origen_causa,accion_tomada,estado_recepcion,efecto_inventario,es_desperdicio,recupera_costo
+1,Entrada,Recepción de compra,No aplica,No aplica,No aplica,Bueno,1,False,False
+2,Entrada,Recepción de compra,No aplica,No aplica,No aplica,Con observaciones,1,False,False
+3,Salida,Despacho a obra,No aplica,No aplica,No aplica,No aplica,-1,False,False
+4,Baja,Daño durante manipulación en obra,Manipulación en obra,Obra,No aplica,No aplica,-1,True,False
+5,Baja,Deterioro por almacenamiento prolongado,Almacenamiento,Almacén,No aplica,No aplica,-1,True,False
+6,Baja,Merma de instalación,Proceso constructivo,Obra,No aplica,No aplica,-1,True,False
+7,Baja,Pérdida en almacén,Control y seguridad,Almacén,No aplica,No aplica,-1,True,False
+8,Baja,Robo,Control y seguridad,Almacén,No aplica,No aplica,-1,True,False
+9,Baja,Rotura por mal apilamiento,Almacenamiento,Almacén,No aplica,No aplica,-1,True,False
+10,Baja,Vencimiento (material perecedero: cemento/pegantes),Vencimiento / rotación,Almacén,No aplica,No aplica,-1,True,False
+11,Mal estado,Defecto de fábrica,Calidad del producto,Proveedor,Baja total del material,No aplica,0,True,False
+12,Mal estado,Defecto de fábrica,Calidad del producto,Proveedor,Descuento aplicado en factura,No aplica,0,False,True
+13,Mal estado,Defecto de fábrica,Calidad del producto,Proveedor,Devolución parcial a proveedor,No aplica,0,False,True
+14,Mal estado,Defecto de fábrica,Calidad del producto,Proveedor,Devolución total a proveedor,No aplica,0,False,True
+15,Mal estado,Defecto de fábrica,Calidad del producto,Proveedor,Reposición por el proveedor,No aplica,0,False,True
+16,Mal estado,Defecto de fábrica,Calidad del producto,Proveedor,Uso parcial aceptado por obra,No aplica,0,True,False
+17,Mal estado,Empaque abierto o incompleto,Transporte y empaque,Proveedor,Baja total del material,No aplica,0,True,False
+18,Mal estado,Empaque abierto o incompleto,Transporte y empaque,Proveedor,Descuento aplicado en factura,No aplica,0,False,True
+19,Mal estado,Empaque abierto o incompleto,Transporte y empaque,Proveedor,Devolución parcial a proveedor,No aplica,0,False,True
+20,Mal estado,Empaque abierto o incompleto,Transporte y empaque,Proveedor,Devolución total a proveedor,No aplica,0,False,True
+21,Mal estado,Empaque abierto o incompleto,Transporte y empaque,Proveedor,Reposición por el proveedor,No aplica,0,False,True
+22,Mal estado,Empaque abierto o incompleto,Transporte y empaque,Proveedor,Uso parcial aceptado por obra,No aplica,0,True,False
+23,Mal estado,Faltante en el embalaje,Transporte y empaque,Proveedor,Baja total del material,No aplica,0,True,False
+24,Mal estado,Faltante en el embalaje,Transporte y empaque,Proveedor,Descuento aplicado en factura,No aplica,0,False,True
+25,Mal estado,Faltante en el embalaje,Transporte y empaque,Proveedor,Devolución parcial a proveedor,No aplica,0,False,True
+26,Mal estado,Faltante en el embalaje,Transporte y empaque,Proveedor,Devolución total a proveedor,No aplica,0,False,True
+27,Mal estado,Faltante en el embalaje,Transporte y empaque,Proveedor,Reposición por el proveedor,No aplica,0,False,True
+28,Mal estado,Faltante en el embalaje,Transporte y empaque,Proveedor,Uso parcial aceptado por obra,No aplica,0,True,False
+29,Mal estado,Golpeado/roto en transporte,Transporte y empaque,Proveedor,Baja total del material,No aplica,0,True,False
+30,Mal estado,Golpeado/roto en transporte,Transporte y empaque,Proveedor,Descuento aplicado en factura,No aplica,0,False,True
+31,Mal estado,Golpeado/roto en transporte,Transporte y empaque,Proveedor,Devolución parcial a proveedor,No aplica,0,False,True
+32,Mal estado,Golpeado/roto en transporte,Transporte y empaque,Proveedor,Devolución total a proveedor,No aplica,0,False,True
+33,Mal estado,Golpeado/roto en transporte,Transporte y empaque,Proveedor,Reposición por el proveedor,No aplica,0,False,True
+34,Mal estado,Golpeado/roto en transporte,Transporte y empaque,Proveedor,Uso parcial aceptado por obra,No aplica,0,True,False
+35,Mal estado,Humedad / corrosión,Calidad del producto,Proveedor,Baja total del material,No aplica,0,True,False
+36,Mal estado,Humedad / corrosión,Calidad del producto,Proveedor,Descuento aplicado en factura,No aplica,0,False,True
+37,Mal estado,Humedad / corrosión,Calidad del producto,Proveedor,Devolución parcial a proveedor,No aplica,0,False,True
+38,Mal estado,Humedad / corrosión,Calidad del producto,Proveedor,Devolución total a proveedor,No aplica,0,False,True
+39,Mal estado,Humedad / corrosión,Calidad del producto,Proveedor,Reposición por el proveedor,No aplica,0,False,True
+40,Mal estado,Humedad / corrosión,Calidad del producto,Proveedor,Uso parcial aceptado por obra,No aplica,0,True,False
+41,Mal estado,Producto vencido al llegar,Calidad del producto,Proveedor,Baja total del material,No aplica,0,True,False
+42,Mal estado,Producto vencido al llegar,Calidad del producto,Proveedor,Descuento aplicado en factura,No aplica,0,False,True
+43,Mal estado,Producto vencido al llegar,Calidad del producto,Proveedor,Devolución parcial a proveedor,No aplica,0,False,True
+44,Mal estado,Producto vencido al llegar,Calidad del producto,Proveedor,Devolución total a proveedor,No aplica,0,False,True
+45,Mal estado,Producto vencido al llegar,Calidad del producto,Proveedor,Reposición por el proveedor,No aplica,0,False,True
+46,Mal estado,Producto vencido al llegar,Calidad del producto,Proveedor,Uso parcial aceptado por obra,No aplica,0,True,False

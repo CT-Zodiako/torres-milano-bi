@@ -1,0 +1,224 @@
+createOrReplace
+
+	ref table fact_movimiento_almacen
+
+		/// Suma de valor_total (medida aditiva).
+		measure 'Valor Total' = SUM(fact_movimiento_almacen[valor_total])
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 1. Base
+			lineageTag: e008f6c1-8b91-491e-a4c1-8e80ef3569a3
+
+		/// Solo tiene sentido por material y unidad de medida.
+		measure 'Cantidad Total' = SUM(fact_movimiento_almacen[cantidad])
+			formatString: #,0
+			displayFolder: 1. Base
+			lineageTag: 6e3357fd-96ab-4488-8071-fa762eac0573
+
+		/// Número de líneas de movimiento (grano).
+		measure Movimientos = COUNTROWS(fact_movimiento_almacen)
+			formatString: #,0
+			displayFolder: 1. Base
+			lineageTag: 65fbe07b-ad93-4a6a-b7ed-9e8e56434afb
+
+		/// Medida no aditiva: se recalcula como valor/cantidad.
+		measure 'Precio Unitario Promedio' = DIVIDE([Valor Total], [Cantidad Total])
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 1. Base
+			lineageTag: a16a60da-e8f2-4ee3-bf83-9eeb7c2785d8
+
+		/// KPI Costo total de bajas (PN-01).
+		measure 'Costo Bajas' = CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Baja")
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 2. KPI
+			lineageTag: 740169fd-7969-4211-8e3b-a220617942ab
+
+		/// Reportar por material.
+		measure 'Cantidad Bajas' = CALCULATE([Cantidad Total], dim_tipo_movimiento[clase] = "Baja")
+			formatString: #,0
+			displayFolder: 2. KPI
+			lineageTag: 231b82b2-5e13-462c-8b68-4f47c1ffad50
+
+		measure 'Registros Bajas' = CALCULATE([Movimientos], dim_tipo_movimiento[clase] = "Baja")
+			formatString: #,0
+			displayFolder: 2. KPI
+			lineageTag: 90403cee-e697-49f3-b97c-9b964aad5944
+
+		measure 'Valor Salidas' = CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Salida")
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 2. KPI
+			lineageTag: 627b3ac0-e12c-44f9-ae27-a391d323b6b2
+
+		measure 'Valor Entradas' = CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Entrada")
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 2. KPI
+			lineageTag: 85513386-ead9-4146-8e37-61f61d37b467
+
+		measure 'Valor Mal Estado' = CALCULATE([Valor Total], dim_tipo_movimiento[clase] = "Mal estado")
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 2. KPI
+			lineageTag: 87946263-b924-4393-ae10-0277c988949f
+
+		measure 'Registros Mal Estado' = CALCULATE([Movimientos], dim_tipo_movimiento[clase] = "Mal estado")
+			formatString: #,0
+			displayFolder: 2. KPI
+			lineageTag: b9b23450-2dd5-42ca-b7ec-b14a1aea07ea
+
+		/// KPI % de mermas: bajas / salidas (PN-02 por torre).
+		measure '% Mermas' = DIVIDE([Costo Bajas], [Valor Salidas])
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 2. KPI
+			lineageTag: 0ae7f242-887e-4799-b849-c5cf1924300e
+
+		/// KPI Tasa de devolución a proveedores (PN-04).
+		measure 'Tasa Devolución' = DIVIDE([Valor Mal Estado], [Valor Entradas])
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 2. KPI
+			lineageTag: 0ea61ae0-5e04-41e5-adeb-65cf3b0891c5
+
+		/// KPI Participación por causa (PN-03).
+		measure 'Participación Causa' = DIVIDE([Costo Bajas], CALCULATE([Costo Bajas], REMOVEFILTERS(dim_tipo_movimiento)))
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 2. KPI
+			lineageTag: 08796899-0f42-4a79-a379-9aa970388b84
+
+		/// Participación de cada material en el costo total de bajas.
+		measure '% del Total Bajas' = DIVIDE([Costo Bajas], CALCULATE([Costo Bajas], REMOVEFILTERS(dim_material)))
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 2. KPI
+			lineageTag: 42e92629-13ea-4641-88cf-c2ac07c3684f
+
+		/// Parte del costo de bajas que se origina en el almacén (no en la obra).
+		measure '% Bajas Origen Almacén' = DIVIDE(CALCULATE([Costo Bajas], dim_tipo_movimiento[origen_causa] = "Almacén"), CALCULATE([Costo Bajas], REMOVEFILTERS(dim_tipo_movimiento)))
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 2. KPI
+			lineageTag: 0eb2b2c9-0eed-4315-8928-7d48dfaf91bd
+
+		/// Porcentaje acumulado para el diagrama de Pareto (PN-03).
+		measure 'Pareto Causas %' =
+				VAR actual = [Costo Bajas]
+				VAR tabla = ADDCOLUMNS(ALLSELECTED(dim_tipo_movimiento[causa_agrupada]), "@c", [Costo Bajas])
+				VAR acumulado = SUMX(FILTER(tabla, [@c] >= actual), [@c])
+				VAR total = SUMX(tabla, [@c])
+				RETURN IF(ISBLANK(actual), BLANK(), DIVIDE(acumulado, total))
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 2. KPI
+			lineageTag: a7326198-6c9b-43d1-b030-bde102c3188b
+
+		/// Mismo periodo del año anterior.
+		measure 'Costo Bajas AA' = CALCULATE([Costo Bajas], SAMEPERIODLASTYEAR(dim_fecha[fecha]))
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 3. Tiempo
+			lineageTag: 257e1074-9489-4590-8c9c-ea1ae595a8e4
+
+		/// KPI Variación interanual. Ojo: 2021, 2022 y 2024 son periodos parciales; usar la variación del promedio mensual.
+		measure 'Var. Interanual' = DIVIDE([Costo Bajas] - [Costo Bajas AA], [Costo Bajas AA])
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 3. Tiempo
+			lineageTag: 1dd0923e-5342-41dc-a43b-6420cdbbf92a
+
+		/// Meses con al menos un movimiento del almacén.
+		measure 'Meses con Registro' = CALCULATE(DISTINCTCOUNT(dim_fecha[anio_mes]), fact_movimiento_almacen, REMOVEFILTERS(dim_tipo_movimiento))
+			formatString: #,0
+			displayFolder: 3. Tiempo
+			lineageTag: c6a6f7db-5dea-459c-997d-ff7fcdf6477f
+
+		/// Normaliza años con periodos de ejecución distintos.
+		measure 'Promedio Mensual Bajas' = DIVIDE([Costo Bajas], [Meses con Registro])
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 3. Tiempo
+			lineageTag: 63cdf976-0f3d-46e8-9c77-3578d41abc3b
+
+		measure 'Promedio Mensual Bajas AA' = CALCULATE([Promedio Mensual Bajas], SAMEPERIODLASTYEAR(dim_fecha[fecha]))
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 3. Tiempo
+			lineageTag: 6e4f2d13-5dd5-45c4-adf1-cbd0456d1701
+
+		/// Variación interanual comparable (sobre el promedio mensual).
+		measure 'Var. Promedio Mensual' = DIVIDE([Promedio Mensual Bajas] - [Promedio Mensual Bajas AA], [Promedio Mensual Bajas AA])
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 3. Tiempo
+			lineageTag: 258544e5-b232-4146-89cf-ca14f0daf6d7
+
+		/// Devoluciones, descuentos y reposiciones.
+		measure 'Valor Mal Estado Recuperado' = CALCULATE([Valor Mal Estado], dim_tipo_movimiento[recupera_costo] = TRUE())
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 4. Proveedores
+			lineageTag: 8d6f9b90-3282-45ef-a326-f75afa01a9ad
+
+		/// Baja total o uso parcial: se vuelve desperdicio.
+		measure 'Valor Mal Estado Perdido' = CALCULATE([Valor Mal Estado], dim_tipo_movimiento[es_desperdicio] = TRUE())
+			formatString: \$#,0;(\$#,0);\$#,0
+			displayFolder: 4. Proveedores
+			lineageTag: 1f65a86a-04ff-4f77-8f05-3b5396a21f4d
+
+		measure '% Mal Estado Recuperado' = DIVIDE([Valor Mal Estado Recuperado], [Valor Mal Estado])
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 4. Proveedores
+			lineageTag: a47103ba-68cc-463f-b4b9-d7985ea5f83a
+
+		/// Peso estimado de todas las bajas (incluye pérdidas y robos).
+		measure 'Toneladas Bajas' = CALCULATE(SUMX(fact_movimiento_almacen, fact_movimiento_almacen[cantidad] * RELATED(factor_peso_material[kg_por_unidad])), dim_tipo_movimiento[clase] = "Baja") / 1000
+			formatString: #,0.0
+			displayFolder: 5. Ambiental
+			lineageTag: 88aa7393-410f-476c-b26d-17839be3b296
+
+		/// Residuo físico generado en obra: bajas sin pérdida/robo + mal estado no recuperado. Factores de peso aproximados.
+		measure 'Toneladas RCD Estimadas' =
+				VAR bajasFisicas =
+					CALCULATE(SUMX(fact_movimiento_almacen, fact_movimiento_almacen[cantidad] * RELATED(factor_peso_material[kg_por_unidad])), dim_tipo_movimiento[clase] = "Baja", KEEPFILTERS(dim_tipo_movimiento[causa_agrupada] <> "Control y seguridad"))
+				VAR malEstadoPerdido =
+					CALCULATE(SUMX(fact_movimiento_almacen, fact_movimiento_almacen[cantidad] * RELATED(factor_peso_material[kg_por_unidad])), dim_tipo_movimiento[clase] = "Mal estado", KEEPFILTERS(dim_tipo_movimiento[es_desperdicio] = TRUE()))
+				RETURN DIVIDE(bajasFisicas + malEstadoPerdido, 1000)
+			formatString: #,0.0
+			displayFolder: 5. Ambiental
+			lineageTag: 19e6fbc2-c71b-4810-912a-717280624a72
+
+		/// RCD que se evitaría con mejor almacenamiento y control de recepción.
+		measure 'Toneladas Prevenibles Almacén' = CALCULATE([Toneladas RCD Estimadas], KEEPFILTERS(dim_tipo_movimiento[origen_causa] IN {"Almacén", "Proveedor"}))
+			formatString: #,0.0
+			displayFolder: 5. Ambiental
+			lineageTag: 68cc7dc7-9996-4462-a956-c6cc4b48c12f
+
+		/// Aproximación: una volqueta de 7 m3 transporta unas 10 t.
+		measure 'Volquetas Equivalentes' = DIVIDE([Toneladas RCD Estimadas], 10)
+			formatString: #,0
+			displayFolder: 5. Ambiental
+			lineageTag: dddafc57-8c86-4a1e-9ce9-934c12e811ab
+
+		measure '% Confianza Alta' = DIVIDE(CALCULATE([Movimientos], dim_calidad[nivel_confianza] = "Alta"), [Movimientos])
+			formatString: 0.0%;-0.0%;0.0%
+			displayFolder: 6. Calidad
+			lineageTag: 0bc0d9d1-6079-4a7b-b349-a42b44ccde2c
+
+		/// z robusto > 3,5.
+		measure 'Reg. Cantidad Atípica' = CALCULATE([Movimientos], dim_calidad[flag_cantidad_atipica] = TRUE())
+			formatString: #,0
+			displayFolder: 6. Calidad
+			lineageTag: 7371b393-de32-47ea-9e22-799351b4f099
+
+		measure 'Reg. Factura No Trazable' = CALCULATE([Movimientos], dim_calidad[flag_factura_no_trazable] = TRUE())
+			formatString: #,0
+			displayFolder: 6. Calidad
+			lineageTag: c36e6789-4731-4ec5-b97b-b22a0407ab28
+
+		measure 'Reg. Factura Duplicada' = CALCULATE([Movimientos], dim_calidad[flag_factura_duplicada] = TRUE())
+			formatString: #,0
+			displayFolder: 6. Calidad
+			lineageTag: f672a919-a6f2-4e93-97e7-6f58ef08f3f5
+
+		/// Vencimiento en material no perecedero.
+		measure 'Reg. Motivo Inconsistente' = CALCULATE([Movimientos], dim_calidad[flag_motivo_inconsistente] = TRUE())
+			formatString: #,0
+			displayFolder: 6. Calidad
+			lineageTag: 6e5f71ab-a8e8-43db-85f8-ec532978e72e
+
+		measure 'Reg. Etapa Derivada' = CALCULATE([Movimientos], dim_calidad[etapa_derivada] = TRUE())
+			formatString: #,0
+			displayFolder: 6. Calidad
+			lineageTag: 7f53e6b7-e1d5-4dfa-af2c-a16f4e469a77
+
+		/// Bajas sin piso registrado: limita el mapa torre x piso.
+		measure 'Bajas Sin Piso' = CALCULATE([Registros Bajas], dim_ubicacion[piso] IN {"Sin registro", "No aplica"})
+			formatString: #,0
+			displayFolder: 6. Calidad
+			lineageTag: e8d2532a-7782-4124-962a-0ffcee2fe0c6

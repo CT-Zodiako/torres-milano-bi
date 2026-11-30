@@ -1,0 +1,76 @@
+/// Etapa > torre o zona > piso; incluye Almacén y miembro -1.
+table dim_ubicacion
+	lineageTag: 6cba759a-046a-4d7a-85e9-127b4a6b333a
+
+	column sk_ubicacion
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 07bb4119-8999-4a80-8f40-a1ac38db99b7
+		summarizeBy: none
+		sourceColumn: sk_ubicacion
+
+		annotation SummarizationSetBy = User
+
+	column etapa_constructiva
+		dataType: string
+		lineageTag: 2f08aed2-2885-4412-a44d-3846067714bc
+		summarizeBy: none
+		sourceColumn: etapa_constructiva
+
+		annotation SummarizationSetBy = User
+
+	column alcance_etapa
+		dataType: string
+		lineageTag: 4013c807-1184-464e-b04c-77aa1f763282
+		summarizeBy: none
+		sourceColumn: alcance_etapa
+
+		annotation SummarizationSetBy = User
+
+	column tipo_ubicacion
+		dataType: string
+		lineageTag: 858cb865-b072-4254-b7da-bb34f4c9e4c8
+		summarizeBy: none
+		sourceColumn: tipo_ubicacion
+
+		annotation SummarizationSetBy = User
+
+	column torre_zona
+		dataType: string
+		lineageTag: ed311260-7ce7-428f-b293-11c74e2d9b03
+		summarizeBy: none
+		sourceColumn: torre_zona
+
+		annotation SummarizationSetBy = User
+
+	column piso
+		dataType: string
+		lineageTag: 0b0ff185-cfa6-412a-809a-9aa3b54b12ae
+		summarizeBy: none
+		sourceColumn: piso
+		sortByColumn: piso_orden
+
+		annotation SummarizationSetBy = User
+
+	column piso_orden
+		dataType: int64
+		formatString: 0
+		lineageTag: 81fa3d76-da71-4e24-9c58-6ab8ecd93c0d
+		summarizeBy: none
+		sourceColumn: piso_orden
+
+		annotation SummarizationSetBy = User
+
+	partition dim_ubicacion = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_ubicacion.csv"), [Delimiter = ",", Columns = 7, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_ubicacion", Int64.Type}, {"etapa_constructiva", type text}, {"alcance_etapa", type text}, {"tipo_ubicacion", type text}, {"torre_zona", type text}, {"piso", type text}, {"piso_orden", Int64.Type}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
+

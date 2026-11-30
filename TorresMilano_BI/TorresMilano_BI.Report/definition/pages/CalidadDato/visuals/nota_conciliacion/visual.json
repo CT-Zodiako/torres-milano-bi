@@ -1,0 +1,88 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "nota_conciliacion",
+  "position": {
+    "x": 20,
+    "y": 508,
+    "z": 10000,
+    "height": 200,
+    "width": 1240,
+    "tabOrder": 10000
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Conciliación de la carga (cuaderno 02_ETL)",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "11pt",
+                      "color": "#0F457F"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "✔ Filas por tipo: 3 800 entradas · 14 500 salidas · 1 000 bajas · 700 mal estado     ✔ Resumen_Torres: diferencia 0 en 6 ubicaciones",
+                    "textStyle": {
+                      "fontSize": "10pt",
+                      "color": "#1B2333"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "✔ Kardex_Resumen: 114 de 114 materiales con diferencia 0     ✔ Llaves foráneas sin correspondencia: 0     ✔ Nombres de personas en el modelo: 0",
+                    "textStyle": {
+                      "fontSize": "10pt",
+                      "color": "#1B2333"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

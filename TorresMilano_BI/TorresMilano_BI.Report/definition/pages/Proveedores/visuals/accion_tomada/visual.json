@@ -1,0 +1,94 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "accion_tomada",
+  "position": {
+    "x": 850,
+    "y": 396,
+    "z": 6000,
+    "height": 312,
+    "width": 410,
+    "tabOrder": 6000
+  },
+  "visual": {
+    "visualType": "donutChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_tipo_movimiento"
+                    }
+                  },
+                  "Property": "accion_tomada"
+                }
+              },
+              "queryRef": "dim_tipo_movimiento.accion_tomada",
+              "nativeQueryRef": "accion_tomada",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Valor Mal Estado"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Valor Mal Estado",
+              "nativeQueryRef": "Valor Mal Estado"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Acción tomada con el material en mal estado'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,135 @@
+/// Calendario continuo 2021-2024 (llave AAAAMMDD).
+table dim_fecha
+	lineageTag: f569cff0-b99c-4c2d-9769-92bbe3fda58c
+	dataCategory: Time
+
+	column sk_fecha
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3f7e1b4b-dff0-4eea-96ec-540dfb2670ea
+		summarizeBy: none
+		sourceColumn: sk_fecha
+
+		annotation SummarizationSetBy = User
+
+	column fecha
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: 54c19181-0362-44dd-a476-abbe2caa3179
+		summarizeBy: none
+		sourceColumn: fecha
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column anio
+		dataType: int64
+		formatString: 0
+		lineageTag: bcb338c3-6982-4357-abbf-b70d2929ddc5
+		summarizeBy: none
+		sourceColumn: anio
+
+		annotation SummarizationSetBy = User
+
+	column semestre
+		dataType: int64
+		formatString: 0
+		lineageTag: a526b100-62cb-4d5c-ae61-58faf6e7080d
+		summarizeBy: none
+		sourceColumn: semestre
+
+		annotation SummarizationSetBy = User
+
+	column trimestre
+		dataType: int64
+		formatString: 0
+		lineageTag: 00fd31d6-68e3-417d-9f4f-55cb09a99f83
+		summarizeBy: none
+		sourceColumn: trimestre
+
+		annotation SummarizationSetBy = User
+
+	column mes_num
+		dataType: int64
+		formatString: 0
+		lineageTag: 4a7bf0f8-b595-49a8-acb5-86113f823537
+		summarizeBy: none
+		sourceColumn: mes_num
+
+		annotation SummarizationSetBy = User
+
+	column mes_nombre
+		dataType: string
+		lineageTag: 4fd01a8e-46b9-4ffc-8e7f-a4a33f582833
+		summarizeBy: none
+		sourceColumn: mes_nombre
+		sortByColumn: mes_num
+
+		annotation SummarizationSetBy = User
+
+	column anio_mes
+		dataType: string
+		lineageTag: d0ef9f36-aeab-4e30-9542-024f3ada1862
+		summarizeBy: none
+		sourceColumn: anio_mes
+
+		annotation SummarizationSetBy = User
+
+	column semana_iso
+		dataType: int64
+		formatString: 0
+		lineageTag: bcf88209-b6ca-4a9b-84e9-a7d9827efdc5
+		summarizeBy: none
+		sourceColumn: semana_iso
+
+		annotation SummarizationSetBy = User
+
+	column dia_mes
+		dataType: int64
+		formatString: 0
+		lineageTag: c2c36c4c-5b7d-41b2-86db-9b9ac2f4189e
+		summarizeBy: none
+		sourceColumn: dia_mes
+
+		annotation SummarizationSetBy = User
+
+	column dia_semana_num
+		dataType: int64
+		formatString: 0
+		lineageTag: acace624-207a-44a0-8601-46ab3a2e48f0
+		summarizeBy: none
+		sourceColumn: dia_semana_num
+
+		annotation SummarizationSetBy = User
+
+	column dia_semana
+		dataType: string
+		lineageTag: 05213049-f0f9-458e-8887-32f262a1c87e
+		summarizeBy: none
+		sourceColumn: dia_semana
+
+		annotation SummarizationSetBy = User
+
+	column es_fin_de_semana
+		dataType: boolean
+		lineageTag: 51873b6c-d426-41de-b8da-81270d606417
+		summarizeBy: none
+		sourceColumn: es_fin_de_semana
+
+		annotation SummarizationSetBy = User
+
+	partition dim_fecha = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_fecha.csv"), [Delimiter = ",", Columns = 13, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_fecha", Int64.Type}, {"fecha", type date}, {"anio", Int64.Type}, {"semestre", Int64.Type}, {"trimestre", Int64.Type}, {"mes_num", Int64.Type}, {"mes_nombre", type text}, {"anio_mes", type text}, {"semana_iso", Int64.Type}, {"dia_mes", Int64.Type}, {"dia_semana_num", Int64.Type}, {"dia_semana", type text}, {"es_fin_de_semana", type logical}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
+

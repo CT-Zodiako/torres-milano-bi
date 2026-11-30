@@ -1,0 +1,58 @@
+/// 7 proveedores + miembro -1 No aplica.
+table dim_proveedor
+	lineageTag: 5864ae38-f412-4edf-b4bb-c847276ebd34
+
+	column sk_proveedor
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: df9060af-a91a-4076-a742-0ce89f0df0a5
+		summarizeBy: none
+		sourceColumn: sk_proveedor
+
+		annotation SummarizationSetBy = User
+
+	column nombre_proveedor
+		dataType: string
+		lineageTag: 44310860-b2ba-493b-8a29-0ae132940fe3
+		summarizeBy: none
+		sourceColumn: nombre_proveedor
+
+		annotation SummarizationSetBy = User
+
+	column categoria_principal
+		dataType: string
+		lineageTag: 0c42977a-cda7-4b5f-8e4d-9245ffeddb56
+		summarizeBy: none
+		sourceColumn: categoria_principal
+
+		annotation SummarizationSetBy = User
+
+	column tipo_proveedor
+		dataType: string
+		lineageTag: 4032b92b-021e-4e32-975b-d4caf62833c7
+		summarizeBy: none
+		sourceColumn: tipo_proveedor
+
+		annotation SummarizationSetBy = User
+
+	column ciudad
+		dataType: string
+		lineageTag: c7e73e00-5d92-4352-8fa2-9d12631e1b3a
+		summarizeBy: none
+		sourceColumn: ciudad
+
+		annotation SummarizationSetBy = User
+
+	partition dim_proveedor = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_proveedor.csv"), [Delimiter = ",", Columns = 5, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_proveedor", Int64.Type}, {"nombre_proveedor", type text}, {"categoria_principal", type text}, {"tipo_proveedor", type text}, {"ciudad", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
+

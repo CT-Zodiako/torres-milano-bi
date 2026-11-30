@@ -1,0 +1,101 @@
+/// Catálogo de 114 materiales + miembro -1.
+table dim_material
+	lineageTag: ff702de1-5c58-4aec-b3c7-2688b2db7fa0
+
+	column sk_material
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 636d8fb1-9d1f-468f-81e9-fd246f89ff8a
+		summarizeBy: none
+		sourceColumn: sk_material
+
+		annotation SummarizationSetBy = User
+
+	column codigo_material
+		dataType: string
+		lineageTag: 8f10585c-95e0-4a02-bc68-c712c9ec01bc
+		summarizeBy: none
+		sourceColumn: codigo_material
+
+		annotation SummarizationSetBy = User
+
+	column nombre_material
+		dataType: string
+		lineageTag: e80f4963-8c6b-4c02-a82e-ef0227c1a045
+		summarizeBy: none
+		sourceColumn: nombre_material
+
+		annotation SummarizationSetBy = User
+
+	column categoria
+		dataType: string
+		lineageTag: d0679472-c600-48d4-958e-6d28f7dc36a6
+		summarizeBy: none
+		sourceColumn: categoria
+
+		annotation SummarizationSetBy = User
+
+	column unidad_medida
+		dataType: string
+		lineageTag: 5d00a732-3b94-49db-980d-f19da06a78f3
+		summarizeBy: none
+		sourceColumn: unidad_medida
+
+		annotation SummarizationSetBy = User
+
+	column es_perecedero
+		dataType: boolean
+		lineageTag: 45585721-69a3-4a35-b53d-30d9ca542a5b
+		summarizeBy: none
+		sourceColumn: es_perecedero
+
+		annotation SummarizationSetBy = User
+
+	column precio_referencia
+		dataType: double
+		formatString: #,0.##
+		lineageTag: 780eb477-ef23-4142-a2ee-b73c2b294c67
+		summarizeBy: none
+		sourceColumn: precio_referencia
+
+		annotation SummarizationSetBy = User
+
+	column proveedor_principal
+		dataType: string
+		lineageTag: bcf042d6-5499-4488-ace1-7d4a33d4e354
+		summarizeBy: none
+		sourceColumn: proveedor_principal
+
+		annotation SummarizationSetBy = User
+
+	column stock_minimo
+		dataType: int64
+		formatString: 0
+		lineageTag: 0de0bdb4-1884-4edb-b1cd-3a4ae7f3a99e
+		summarizeBy: none
+		sourceColumn: stock_minimo
+
+		annotation SummarizationSetBy = User
+
+	column stock_maximo
+		dataType: int64
+		formatString: 0
+		lineageTag: 9489ee38-af24-44ed-9b59-573febd8b9b8
+		summarizeBy: none
+		sourceColumn: stock_maximo
+
+		annotation SummarizationSetBy = User
+
+	partition dim_material = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_material.csv"), [Delimiter = ",", Columns = 10, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_material", Int64.Type}, {"codigo_material", type text}, {"nombre_material", type text}, {"categoria", type text}, {"unidad_medida", type text}, {"es_perecedero", type logical}, {"precio_referencia", type number}, {"proveedor_principal", type text}, {"stock_minimo", Int64.Type}, {"stock_maximo", Int64.Type}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
+

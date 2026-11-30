@@ -1,0 +1,162 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "tabla_proveedores",
+  "position": {
+    "x": 20,
+    "y": 396,
+    "z": 5000,
+    "height": 312,
+    "width": 820,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_proveedor"
+                    }
+                  },
+                  "Property": "nombre_proveedor"
+                }
+              },
+              "queryRef": "dim_proveedor.nombre_proveedor",
+              "nativeQueryRef": "nombre_proveedor"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_proveedor"
+                    }
+                  },
+                  "Property": "ciudad"
+                }
+              },
+              "queryRef": "dim_proveedor.ciudad",
+              "nativeQueryRef": "ciudad"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Valor Entradas"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Valor Entradas",
+              "nativeQueryRef": "Valor Entradas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Valor Mal Estado"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Valor Mal Estado",
+              "nativeQueryRef": "Valor Mal Estado"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Tasa Devolución"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Tasa Devolución",
+              "nativeQueryRef": "Tasa Devolución"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Registros Mal Estado"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Registros Mal Estado",
+              "nativeQueryRef": "Registros Mal Estado"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "% Mal Estado Recuperado"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.% Mal Estado Recuperado",
+              "nativeQueryRef": "% Mal Estado Recuperado"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fact_movimiento_almacen"
+                  }
+                },
+                "Property": "Tasa Devolución"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Detalle por proveedor'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

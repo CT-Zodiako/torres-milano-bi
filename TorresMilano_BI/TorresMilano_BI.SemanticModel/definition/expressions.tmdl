@@ -1,0 +1,8 @@
+/// Carpeta donde están los CSV (debe terminar en \). Cámbiela en Transformar datos > Editar parámetros.
+expression RutaDatos = "C:\Users\Nicolas Rodriguez\Downloads\TorresMilano_BI\datos\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 58d7a024-514d-4edc-b9f6-f3691484b663
+
+	annotation PBI_ResultType = Text
+
+	annotation PBI_NavigationStepName = Navegación
+

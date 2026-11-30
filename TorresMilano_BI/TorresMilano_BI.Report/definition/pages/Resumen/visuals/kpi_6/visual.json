@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.0.0/schema.json",
+  "name": "kpi_6",
+  "position": {
+    "x": 1060,
+    "y": 84,
+    "z": 8000,
+    "height": 100,
+    "width": 198,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_movimiento_almacen"
+                    }
+                  },
+                  "Property": "Toneladas RCD Estimadas"
+                }
+              },
+              "queryRef": "fact_movimiento_almacen.Toneladas RCD Estimadas",
+              "nativeQueryRef": "Toneladas RCD Estimadas"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,74 @@
+/// Dimensión de auditoría con las banderas que asigna el ETL.
+table dim_calidad
+	lineageTag: 3d834e53-dba9-42b1-9b85-ca1f70f90e9f
+
+	column sk_calidad
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b1ff20e7-fdec-4ffe-8063-077ef95686dc
+		summarizeBy: none
+		sourceColumn: sk_calidad
+
+		annotation SummarizationSetBy = User
+
+	column flag_cantidad_atipica
+		dataType: boolean
+		lineageTag: c509476a-5a95-496f-b72d-bc0b412a52d3
+		summarizeBy: none
+		sourceColumn: flag_cantidad_atipica
+
+		annotation SummarizationSetBy = User
+
+	column flag_motivo_inconsistente
+		dataType: boolean
+		lineageTag: a9cc57f1-d4de-4422-b0eb-8b437cc86df6
+		summarizeBy: none
+		sourceColumn: flag_motivo_inconsistente
+
+		annotation SummarizationSetBy = User
+
+	column flag_factura_duplicada
+		dataType: boolean
+		lineageTag: 64b1b77e-e18c-4e1a-9011-08d424c1a2fb
+		summarizeBy: none
+		sourceColumn: flag_factura_duplicada
+
+		annotation SummarizationSetBy = User
+
+	column flag_factura_no_trazable
+		dataType: boolean
+		lineageTag: 45cd1108-dae1-46e8-a9a4-8b5e7a901a55
+		summarizeBy: none
+		sourceColumn: flag_factura_no_trazable
+
+		annotation SummarizationSetBy = User
+
+	column etapa_derivada
+		dataType: boolean
+		lineageTag: 651b2e92-6572-4c88-a84b-fdee6abb32ff
+		summarizeBy: none
+		sourceColumn: etapa_derivada
+
+		annotation SummarizationSetBy = User
+
+	column nivel_confianza
+		dataType: string
+		lineageTag: cf6ee2ba-6e73-4e05-9717-9ea081873e4a
+		summarizeBy: none
+		sourceColumn: nivel_confianza
+
+		annotation SummarizationSetBy = User
+
+	partition dim_calidad = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_calidad.csv"), [Delimiter = ",", Columns = 7, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_calidad", Int64.Type}, {"flag_cantidad_atipica", type logical}, {"flag_motivo_inconsistente", type logical}, {"flag_factura_duplicada", type logical}, {"flag_factura_no_trazable", type logical}, {"etapa_derivada", type logical}, {"nivel_confianza", type text}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
+

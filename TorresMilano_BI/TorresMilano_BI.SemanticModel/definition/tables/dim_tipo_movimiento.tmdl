@@ -1,0 +1,99 @@
+/// Dimensión junk: clase, motivo, causa agrupada, origen, acción.
+table dim_tipo_movimiento
+	lineageTag: 41a88430-0519-4186-a9bf-1f4edc1ee8d7
+
+	column sk_tipo_movimiento
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a0491c23-fcd0-429a-a96c-35f0d593a6b8
+		summarizeBy: none
+		sourceColumn: sk_tipo_movimiento
+
+		annotation SummarizationSetBy = User
+
+	column clase
+		dataType: string
+		lineageTag: 81102dde-38fb-4962-88ad-093ecd77faa0
+		summarizeBy: none
+		sourceColumn: clase
+
+		annotation SummarizationSetBy = User
+
+	column motivo_detalle
+		dataType: string
+		lineageTag: 51c8bed1-018d-4431-a578-c08bc6e1b7b4
+		summarizeBy: none
+		sourceColumn: motivo_detalle
+
+		annotation SummarizationSetBy = User
+
+	column causa_agrupada
+		dataType: string
+		lineageTag: 873e5e2d-2f6f-491f-af1a-d98dc1737442
+		summarizeBy: none
+		sourceColumn: causa_agrupada
+
+		annotation SummarizationSetBy = User
+
+	column origen_causa
+		dataType: string
+		lineageTag: 24de8937-f116-421b-9a55-443a7cd7659c
+		summarizeBy: none
+		sourceColumn: origen_causa
+
+		annotation SummarizationSetBy = User
+
+	column accion_tomada
+		dataType: string
+		lineageTag: 4c241ae8-6726-44a4-bb6f-538e0c81cf79
+		summarizeBy: none
+		sourceColumn: accion_tomada
+
+		annotation SummarizationSetBy = User
+
+	column estado_recepcion
+		dataType: string
+		lineageTag: 2d5f2106-c690-4588-b0d8-d841d2bf6f41
+		summarizeBy: none
+		sourceColumn: estado_recepcion
+
+		annotation SummarizationSetBy = User
+
+	column efecto_inventario
+		dataType: int64
+		formatString: 0
+		lineageTag: a32aa6d3-4635-4b52-b71e-bdf28f609583
+		summarizeBy: none
+		sourceColumn: efecto_inventario
+
+		annotation SummarizationSetBy = User
+
+	column es_desperdicio
+		dataType: boolean
+		lineageTag: 9a91bb61-2529-4f49-a092-395c2e62e54a
+		summarizeBy: none
+		sourceColumn: es_desperdicio
+
+		annotation SummarizationSetBy = User
+
+	column recupera_costo
+		dataType: boolean
+		lineageTag: 139ba158-b8c7-47f2-9566-836896c74581
+		summarizeBy: none
+		sourceColumn: recupera_costo
+
+		annotation SummarizationSetBy = User
+
+	partition dim_tipo_movimiento = m
+		mode: import
+		source =
+				let
+				    Origen = Csv.Document(File.Contents(RutaDatos & "dim_tipo_movimiento.csv"), [Delimiter = ",", Columns = 10, Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Encabezados = Table.PromoteHeaders(Origen, [PromoteAllScalars = true]),
+				    Tipos = Table.TransformColumnTypes(Encabezados, {{"sk_tipo_movimiento", Int64.Type}, {"clase", type text}, {"motivo_detalle", type text}, {"causa_agrupada", type text}, {"origen_causa", type text}, {"accion_tomada", type text}, {"estado_recepcion", type text}, {"efecto_inventario", Int64.Type}, {"es_desperdicio", type logical}, {"recupera_costo", type logical}}, "en-US")
+				in
+				    Tipos
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,24 @@
+model Model
+	culture: es-CO
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: es-CO
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["RutaDatos", "dim_fecha", "dim_material", "dim_ubicacion", "dim_proveedor", "dim_tipo_movimiento", "dim_calidad", "factor_peso_material", "fact_movimiento_almacen"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table dim_fecha
+ref table dim_material
+ref table dim_ubicacion
+ref table dim_proveedor
+ref table dim_tipo_movimiento
+ref table dim_calidad
+ref table factor_peso_material
+ref table fact_movimiento_almacen
+

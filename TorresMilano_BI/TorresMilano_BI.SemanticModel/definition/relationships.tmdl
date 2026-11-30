@@ -1,0 +1,28 @@
+relationship 76487d64-1db6-4e18-871c-a3b0e0854285
+	fromColumn: fact_movimiento_almacen.sk_fecha
+	toColumn: dim_fecha.sk_fecha
+
+relationship ded087af-5dd0-4888-b9d4-17683158c484
+	fromColumn: fact_movimiento_almacen.sk_material
+	toColumn: dim_material.sk_material
+
+relationship 0eba00dd-6425-4d1f-8bd3-016ae033bd09
+	fromColumn: fact_movimiento_almacen.sk_ubicacion
+	toColumn: dim_ubicacion.sk_ubicacion
+
+relationship f5cc255f-2c68-43ae-97bc-566a27e0549c
+	fromColumn: fact_movimiento_almacen.sk_proveedor
+	toColumn: dim_proveedor.sk_proveedor
+
+relationship 19273028-b67b-4506-a1c2-1b2efe0eabec
+	fromColumn: fact_movimiento_almacen.sk_tipo_movimiento
+	toColumn: dim_tipo_movimiento.sk_tipo_movimiento
+
+relationship 6d59fcb0-9ef9-40aa-b4a7-a2d6a0a4ba76
+	fromColumn: fact_movimiento_almacen.sk_calidad
+	toColumn: dim_calidad.sk_calidad
+
+relationship 42b27da3-7ea0-4e95-ba74-7238578f51c4
+	fromColumn: fact_movimiento_almacen.sk_material
+	toColumn: factor_peso_material.sk_material
+
