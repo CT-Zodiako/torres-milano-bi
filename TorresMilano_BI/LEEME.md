@@ -44,7 +44,7 @@ Con los filtros vacíos, el tablero debe mostrar:
 
 ## 4. Decisiones de diseño que conviene explicar en la sustentación
 
-- **Variación interanual comparable.** 2021 (jul–dic), 2022 (ene–ago) y 2024 (ene–oct) son periodos parciales.
+- **Variación interanual comparable.** 2021 (jul–dic), 2022 (ene–ago) y 2024 (ene, feb y jul–oct: 6 meses) son periodos parciales.
   Por eso, además de `Var. Interanual`, existe `Promedio Mensual Bajas` y `Var. Promedio Mensual`.
 - **Toneladas de RCD.** `Toneladas RCD Estimadas` = (bajas por daño, deterioro, merma, rotura y vencimiento
   + material en mal estado que no se recuperó) × kg por unidad. **Se excluyen pérdidas y robos** (no generan residuo en obra).
