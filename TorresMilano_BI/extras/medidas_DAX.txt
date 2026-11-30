@@ -288,7 +288,7 @@ Promedio Mensual Bajas AA =
 Var. Promedio Mensual Bajas =
     DIVIDE([Promedio Mensual Bajas] - [Promedio Mensual Bajas AA], [Promedio Mensual Bajas AA])
 
-// [Comparativos] Promedio mensual de bajas / promedio mensual del primer año con bajas dentro de los filtros (sin filtros: 2021).
+// [Comparativos] Promedio mensual de bajas / promedio mensual del primer año con bajas dentro de los filtros que no son de fecha (2021 sin filtros).
 Veces vs Primer Año (Promedio Mensual Bajas) =
     VAR primerAnio = INT(CALCULATE(MIN(fact_baja[sk_fecha]), REMOVEFILTERS(dim_fecha)) / 10000)
     VAR base = CALCULATE([Promedio Mensual Bajas], REMOVEFILTERS(dim_fecha), dim_fecha[anio] = primerAnio)

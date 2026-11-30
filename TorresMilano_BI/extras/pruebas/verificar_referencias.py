@@ -12,7 +12,8 @@ Comprueba:
      R1 la página de obtener detalles solo recibe el filtro del material (acceptsFilterContext = None);
      R2 el parámetro de campos no ofrece cantidades que suman unidades de materiales distintos;
      R3 una etiqueta con un año fijo («vs 2021») solo se usa si la medida fija ese año;
-     R4 la segmentación de proveedor excluye el miembro -1 «No aplica»;
+     R4 existe la segmentación de proveedor y un filtro de visual Not(In(dim_proveedor[sk_proveedor], {-1L}))
+        excluye el miembro -1 «No aplica»;
      R5 el parámetro Servidor apunta a 127.0.0.1 (Docker publica solo en IPv4).
 Termina con código 1 si alguna comprobación falla.
 """
@@ -126,7 +127,12 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'TorresMilano_BI.Report', 'definiti
             for p in st.get('projections', []):
                 campo = p['field']
                 k = next(iter(campo))
-                ent = campo[k]['Expression']['SourceRef'].get('Entity')
+                sr = campo[k].get('Expression', {}).get('SourceRef') if isinstance(campo[k], dict) else None
+                if sr is None:
+                    error('REF', f'{rel}: proyección {k} sin SourceRef directo (queryRef {p.get("queryRef")!r}); '
+                                 'esta prueba solo admite columnas y medidas')
+                    continue
+                ent = sr.get('Entity')
                 if p.get('queryRef') != f'{ent}.{campo[k].get("Property")}':
                     error('REF', f'{rel}: queryRef {p.get("queryRef")!r} ≠ {ent}.{campo[k].get("Property")}')
 
@@ -180,14 +186,31 @@ for rel, doc in visuales:
 seg_prov = [(rel, doc) for rel, doc in visuales if doc['visual'].get('visualType') == 'slicer' and any(
     p['field'].get('Column', {}).get('Property') == 'nombre_proveedor'
     for st in doc['visual'].get('query', {}).get('queryState', {}).values() for p in st.get('projections', []))]
-for rel, doc in seg_prov:
-    ok = False
-    for flt in doc.get('filterConfig', {}).get('filters', []):
-        if flt.get('field', {}).get('Column', {}).get('Property') != 'sk_proveedor':
+if not seg_prov:
+    error('R4', 'no se encontró la segmentación de dim_proveedor[nombre_proveedor]')
+
+
+def excluye_no_aplica(flt):
+    """Filtro de visual Not(In(dim_proveedor[sk_proveedor], {-1L}))."""
+    campo = flt.get('field', {}).get('Column', {})
+    if campo.get('Property') != 'sk_proveedor' or campo.get('Expression', {}).get('SourceRef', {}).get('Entity') != 'dim_proveedor':
+        return False
+    definicion = flt.get('filter', {})
+    alias = {x.get('Name'): x.get('Entity') for x in definicion.get('From', [])}
+    for w in definicion.get('Where', []):
+        cin = w.get('Condition', {}).get('Not', {}).get('Expression', {}).get('In', {})
+        exprs, valores = cin.get('Expressions', []), cin.get('Values', [])
+        if len(exprs) != 1 or valores != [[{'Literal': {'Value': '-1L'}}]]:
             continue
-        txt = json.dumps(flt.get('filter', {}))
-        if '"Not"' in txt and '"-1L"' in txt:
-            ok = True
+        col = exprs[0].get('Column', {})
+        sr = col.get('Expression', {}).get('SourceRef', {})
+        if col.get('Property') == 'sk_proveedor' and (sr.get('Entity') or alias.get(sr.get('Source'))) == 'dim_proveedor':
+            return True
+    return False
+
+
+for rel, doc in seg_prov:
+    ok = any(excluye_no_aplica(flt) for flt in doc.get('filterConfig', {}).get('filters', []))
     if not ok:
         error('R4', f'{rel}: la segmentación de proveedor no excluye sk_proveedor = -1 («No aplica»)')
 # R5: servidor por defecto

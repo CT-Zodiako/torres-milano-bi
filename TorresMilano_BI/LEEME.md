@@ -217,6 +217,10 @@ python3 -I TorresMilano_BI/extras/pruebas/verificar_fk_columnas.py
 cd postgres
 docker compose exec -T postgres psql -U torres -d torres_milano \
     -f /proyecto/TorresMilano_BI/extras/pruebas/verificacion_valores.sql
+# o, sin depender de la carpeta /proyecto montada en el contenedor, por la entrada estándar
+# (desde postgres/, con la ruta relativa al archivo):
+docker compose exec -T postgres psql -U torres -d torres_milano \
+    -f - < ../TorresMilano_BI/extras/pruebas/verificacion_valores.sql
 ```
 
 ## 7. Plan B: si el .pbip no abre

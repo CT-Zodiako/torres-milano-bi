@@ -10,8 +10,10 @@ Conexión, en este orden:
 
 Comprueba:
   1. Las relaciones de relationships.tmdl son exactamente las llaves foráneas de las tablas de hechos de dw.
-  2. Cada tabla importada (Schema/Item en su partición) trae todas las columnas de PostgreSQL, ninguna de más,
-     y con un dataType compatible con el tipo de PostgreSQL.
+  2. Cada tabla importada (partición M con navegación {[Schema = "...", Item = "..."]}, con o sin espacios) trae
+     todas las columnas de PostgreSQL, ninguna de más, y con un dataType compatible con el tipo de PostgreSQL.
+  3. Se revisaron todas las tablas importadas: tantas como particiones M y exactamente TABLAS_IMPORTADAS (16).
+     Así la prueba no puede pasar «en vacío» si cambia el formato de la navegación.
 Termina con código 1 si hay alguna diferencia o si no puede consultar la base.
 """
 import glob
@@ -38,6 +40,9 @@ SELECT 'COL|' || table_schema || '.' || table_name || '|' || column_name || '|' 
   FROM information_schema.columns WHERE table_schema IN ('dw', 'stg') ORDER BY 1;
 ROLLBACK;
 """
+TABLAS_IMPORTADAS = 16  # 14 de dw + 2 de stg
+NAVEGACION = re.compile(r'\{\s*\[\s*Schema\s*=\s*"(\w+)"\s*,\s*Item\s*=\s*"(\w+)"\s*\]\s*\}')
+PARTICION_M = re.compile(r'^\tpartition .+ = m\s*$', re.M)
 TIPOS = {'integer': 'int64', 'bigint': 'int64', 'smallint': 'int64', 'numeric': 'double', 'character varying': 'string',
          'character': 'string', 'text': 'string', 'boolean': 'boolean', 'date': 'dateTime'}
 
@@ -80,11 +85,15 @@ def main():
     for x in sorted(rels - fks):
         fallas.append(f'relación del modelo sin llave foránea en PostgreSQL: {x[0]} -> {x[1]}')
 
-    tablas = 0
+    tablas, importadas = 0, 0
     for f in sorted(glob.glob(os.path.join(DEF, 'tables', '*.tmdl'))):
         txt = open(f, encoding='utf-8').read()
-        nav = re.search(r'Schema = "(\w+)", Item = "(\w+)"', txt)
+        es_m = bool(PARTICION_M.search(txt))
+        importadas += es_m
+        nav = NAVEGACION.search(txt)
         if not nav:
+            if es_m:
+                fallas.append(f'{os.path.basename(f)}: partición M sin navegación {{[Schema = ..., Item = ...]}} reconocible')
             continue
         tablas += 1
         t = f'{nav.group(1)}.{nav.group(2)}'
@@ -106,7 +115,10 @@ def main():
             if c not in cols[t]:
                 fallas.append(f'{t}.{c}: columna del modelo que no existe en PostgreSQL')
 
-    print(f'llaves foráneas en dw: {len(fks)} · relaciones en el modelo: {len(rels)} · tablas importadas revisadas: {tablas}')
+    if tablas != importadas or importadas != TABLAS_IMPORTADAS:
+        fallas.append(f'tablas revisadas {tablas} · particiones M {importadas} · se esperan {TABLAS_IMPORTADAS} y {TABLAS_IMPORTADAS}')
+    print(f'llaves foráneas en dw: {len(fks)} · relaciones en el modelo: {len(rels)} · '
+          f'tablas importadas revisadas: {tablas} de {importadas} particiones M')
     for x in fallas:
         print('FALLA', x)
     print('RESULTADO:', 'OK' if not fallas else f'{len(fallas)} falla(s)')
