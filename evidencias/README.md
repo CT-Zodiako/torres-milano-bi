@@ -6,8 +6,8 @@ está dibujada ni simulada: cada PNG es una captura de pantalla de pgAdmin ejecu
 base `torres_milano` cargada por el ETL. Las capturas no muestran contraseñas (pgAdmin se conecta con el archivo
 `pgpass` del entorno de demostración).
 
-El DDL (scripts 01 a 05) se ejecutó en una base **desechable** `torres_milano_demo` creada y borrada desde pgAdmin
-(capturas 10 y 17), para no borrar los datos de `torres_milano`.
+El DDL (scripts 01 a 05) se ejecutó en una base **desechable** `torres_milano_demo` (capturas 11 a 16), creada y
+borrada desde pgAdmin conectado a la base `postgres` (capturas 10 y 17), para no borrar los datos de `torres_milano`.
 
 ## Cómo regenerarlas
 
@@ -63,7 +63,7 @@ ETL · **O3** tablero · **O4** toneladas de RCD · **O5** recomendaciones. PN =
 | `43_q04_kpi_del_documento_valor_calculado_en_la.png` | Los 10 KPI de la vista `v_kpi_d4` coinciden con las cifras del documento (D4). | Figura X. KPI calculados en PostgreSQL frente a las cifras del documento (Q04). | O2, O3 |
 | `44_q05_volumen_e_impacto_financiero_del_desperdicio_por.png` | PN-01 por año: bajas, % mermas, mal estado no recuperado, desperdicio total ($2.596,2 M), promedio mensual. | Figura X. Volumen e impacto financiero del desperdicio por año (PN-01, Q05). | PN-01 |
 | `45_q06_consumo_vs_bajas_por_torre_o_zona.png` | PN-02 drill-across: Zona común 38,4 % de mermas y 39,1 % del costo. | Figura X. Consumo frente a bajas y % de mermas por torre o zona (PN-02, Q06). | PN-02 |
-| `46_q07_costo_de_bajas_por_etapa_y_torre.png` | PN-02: costo de bajas por etapa × torre o zona (Tabla 19). | Figura X. Costo de bajas por etapa y torre o zona (PN-02, Q07). | PN-02 |
+| `46_q07_costo_de_bajas_por_etapa_y_torre.png` | PN-02: costo de bajas por etapa × torre o zona (Tabla 22). | Figura X. Costo de bajas por etapa y torre o zona (PN-02, Q07). | PN-02 |
 | `47_q08_pareto_de_causas_de_baja.png` | PN-03: Pareto de causas (almacenamiento 36,2 %, control y seguridad 33,7 %). | Figura X. Pareto de causas de baja por costo (PN-03, Q08). | PN-03 |
 | `48_q09_cinco_materiales_con_mayor_costo_de_bajas.png` | PN-03: cinco materiales con mayor costo de bajas (suman $721,3 M, 65,6 %). | Figura X. Materiales con mayor costo de bajas (PN-03, Q09). | PN-03 |
 | `49_q10_indice_de_mal_estado_y_devolucion_por.png` | PN-04: índice de mal estado por valor y eventos, % devuelto o repuesto sobre lo recibido (12,4 % en total) y devolución efectiva (recuperado o devuelto / valor en mal estado: 69,6 % en total) por proveedor. | Figura X. Indicadores de calidad por proveedor (PN-04, Q10). | PN-04 |
