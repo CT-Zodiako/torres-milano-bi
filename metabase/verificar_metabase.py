@@ -21,6 +21,8 @@ POST /api/card/:id/query y el de tarjetas de tablero) y comprueba:
      (SQLSTATE 42501 o 25006; cualquier otro error es falla) y la fila no cambia (se compara
      xmin y el contenido de la fila antes y después, en PostgreSQL). El UPDATE lleva WHERE false:
      aunque el rol pudiera escribir, no modificaría ninguna fila.
+  8. Que la página de inicio de Metabase es el tablero «Resumen ejecutivo» (ajustes
+     custom-homepage y custom-homepage-dashboard), no los ejemplos de fábrica.
 
 Solo usa la biblioteca estándar. Termina con código 1 si alguna comprobación falla.
 
@@ -500,6 +502,19 @@ def main():
             raise Fallo(f'rechazo que no es por permisos (SQLSTATE {sqlstate!r}): {error[:200]}')
         return f'rechazado ({via}, {estado_q}; {motivo}); fila sin cambios (xmin {antes.split()[0]})'
     comprobar('UPDATE enviado por Metabase es rechazado y la fila no cambia', dml_rechazado)
+
+    # ---- 8. Página de inicio = «Resumen ejecutivo» ----
+    def pagina_inicio():
+        if 'Resumen ejecutivo' not in estado['dash']:
+            raise Fallo('no existe el tablero «Resumen ejecutivo»')
+        activa = pedir('GET', '/api/setting/custom-homepage', sesion=estado['s'])
+        tablero_id = pedir('GET', '/api/setting/custom-homepage-dashboard', sesion=estado['s'])
+        esperado = estado['dash']['Resumen ejecutivo']
+        if activa is not True or tablero_id != esperado:
+            raise Fallo(f'custom-homepage = {activa!r}, custom-homepage-dashboard = {tablero_id!r}; '
+                        f'se esperaba True y {esperado} («Resumen ejecutivo»)')
+        return f'página de inicio → tablero {esperado} («Resumen ejecutivo»)'
+    comprobar('Página de inicio de Metabase = «Resumen ejecutivo»', pagina_inicio)
 
     return informe(resultados)
 

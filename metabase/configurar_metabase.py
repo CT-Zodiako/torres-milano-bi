@@ -10,6 +10,8 @@ Por la API REST de Metabase:
   4. Colección «Torres de Milano» con preguntas SQL nativas (sobre dw, stg y mart)
      y los tableros equivalentes a las páginas del tablero de Power BI, con filtros
      de tablero conectados a las preguntas (filtros de campo) y clics de detalle.
+  5. Página de inicio de Metabase = tablero «Resumen ejecutivo» (en lugar de los
+     ejemplos de fábrica).
 
 Se puede ejecutar cuantas veces se quiera: las preguntas y los tableros se buscan
 por nombre dentro de la colección y se actualizan en lugar de duplicarse.
@@ -1087,6 +1089,13 @@ def guardar_tableros(col, cards_ids, preguntas_def, existentes, proveedores_real
     return ids
 
 
+def pagina_inicio(dashboard_id):
+    """Al entrar a Metabase se abre el tablero «Resumen ejecutivo» y no la página de ejemplos."""
+    api('PUT', '/api/setting/custom-homepage-dashboard', {'value': dashboard_id})
+    api('PUT', '/api/setting/custom-homepage', {'value': True})
+    paso(f'página de inicio: tablero «Resumen ejecutivo» (id {dashboard_id})')
+
+
 def main():
     esperar_metabase()
     iniciar_sesion()
@@ -1102,7 +1111,8 @@ def main():
     cards_exist, dash_exist = contenido(col)
     lista = preguntas()
     cards_ids = guardar_preguntas(db, col, campos, lista, cards_exist)
-    guardar_tableros(col, cards_ids, lista, dash_exist, proveedores, anios)
+    dash_ids = guardar_tableros(col, cards_ids, lista, dash_exist, proveedores, anios)
+    pagina_inicio(dash_ids['Resumen ejecutivo'])
     print(f'Listo: {URL}/collection/{col}')
     return 0
 

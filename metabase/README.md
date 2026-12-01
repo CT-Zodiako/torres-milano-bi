@@ -9,7 +9,7 @@ Las capturas de `capturas/` son pantallazos reales de Metabase consultando la ba
 ## Cómo ejecutarlo
 
 Requisitos: PostgreSQL cargado según `postgres/README.md` (modelo, ETL y `sql/99_pruebas.sql` sin fallas).
-Desde la carpeta del proyecto (`Trabajo final/`):
+Desde la raíz del repositorio:
 
 ```bash
 cd postgres && docker compose up -d              # PostgreSQL, pgAdmin y Metabase (http://127.0.0.1:3000)
@@ -18,7 +18,7 @@ cd ..
 
 python3 -I metabase/verificar_metabase.py          # antes: falla (Metabase sin configurar)
 python3 -I metabase/configurar_metabase.py         # configuración idempotente por la API REST
-python3 -I metabase/verificar_metabase.py          # después: 82 correctas, 0 fallidas
+python3 -I metabase/verificar_metabase.py          # después: 83 correctas, 0 fallidas
 ```
 
 Si el puerto 3000 está ocupado: `TM_MB_PUERTO=3001 docker compose up -d` y `export TM_MB_PUERTO=3001` antes de los
@@ -35,8 +35,12 @@ scripts (ver «Puertos» en `postgres/README.md`).
   180 s; si no, termina con un mensaje claro), crea el administrador de demostración (`admin@torresmilano.com` /
   `torres2024`, valores locales, no secretos), fija el formato regional (es; miles con punto y decimales con coma),
   registra PostgreSQL (host `postgres`, puerto interno `5432`, rol `torres_lectura`), sincroniza `dw`, `stg` y
-  `mart`, y crea o actualiza por nombre la colección, las 67 preguntas y los 9 tableros. Se puede repetir sin
-  duplicar nada.
+  `mart`, crea o actualiza por nombre la colección, las 67 preguntas y los 9 tableros, y deja el tablero
+  «Resumen ejecutivo» como página de inicio. Se puede repetir sin duplicar nada.
+- **Página de inicio.** Al iniciar sesión en Metabase se abre el tablero «Resumen ejecutivo», no los ejemplos de
+  fábrica (por ejemplo «E-commerce Insights»). Lo fijan los ajustes `custom-homepage` = `true` y
+  `custom-homepage-dashboard` = id del tablero (`PUT /api/setting/:clave`). El resto de tableros están en la
+  colección «Torres de Milano».
 - `verificar_metabase.py` (prueba de aceptación): ejecuta las preguntas con `POST /api/card/:id/query` y comprueba
   las cifras del documento (D4) y del LEEME del PBIP; ejecuta cada tarjeta de cada tablero
   (`POST /api/dashboard/:id/dashcard/:dc/card/:c/query`) y confirma que ninguna da error; comprueba que cada filtro
@@ -46,7 +50,8 @@ scripts (ver «Puertos» en `postgres/README.md`).
   filtro cruzado estén definidos en sus tarjetas; y prueba que Metabase usa `torres_lectura` sin `TEMPORARY` y que
   un UPDATE enviado por Metabase (con `WHERE false`: no modificaría filas aunque el rol pudiera escribir) es
   rechazado por permisos —SQLSTATE 42501 o 25006, sin depender del idioma del mensaje; cualquier otro error SQL o
-  HTTP cuenta como falla— y la fila no cambia (xmin y contenido iguales en PostgreSQL). Los mapeos de filtros inesperados y los valores vacíos o no numéricos del SQL
+  HTTP cuenta como falla— y la fila no cambia (xmin y contenido iguales en PostgreSQL). También comprueba que la
+  página de inicio es «Resumen ejecutivo». Los mapeos de filtros inesperados y los valores vacíos o no numéricos del SQL
   independiente se registran como fallas, no como errores de Python. Para el SQL independiente usa `TM_PSQL`, un `psql` local con
   `PGHOST`, o el `psql` del contenedor `torres_milano_postgres`. Termina con código 1 si algo falla.
 - `capturar_metabase.py` (Playwright, Chromium sin ventana, 1600 px de ancho): inicia sesión y guarda las capturas.
