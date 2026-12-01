@@ -4,6 +4,8 @@ Entorno local (Docker) donde se carga la bodega de datos del almacén: la conste
 (`dw`), las hojas resumen y los controles de la carga (`stg`) y las vistas de consumo (`mart`). Metabase
 muestra el tablero equivalente al de Power BI leyendo directamente esta base.
 
+> **Camino rápido:** `./levantar.sh` en la raíz del repositorio hace todo lo de este documento con un solo comando (ver `README.md` de la raíz).
+
 | Servicio | Imagen | Dirección en este equipo | Dentro de la red de Docker |
 |---|---|---|---|
 | Base de datos | `postgres:18` | `127.0.0.1:5433` | `postgres:5432` |
@@ -47,7 +49,7 @@ export TM_MB_PUERTO=3001                    # para configurar_metabase.py, verif
 
 ## Reconstruir todo desde cero
 
-Desde la carpeta del proyecto (`Trabajo final/`). El paso 1 **borra** los datos de la base, de pgAdmin y de Metabase
+Desde la raíz del repositorio. El paso 1 **borra** los datos de la base, de pgAdmin y de Metabase
 (después se vuelve a configurar Metabase con la sección «Metabase»).
 
 ```bash
