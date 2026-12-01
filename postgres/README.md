@@ -63,9 +63,10 @@ docker compose exec -T postgres psql -U torres -d torres_milano -f /proyecto/DDL
 
 # 3. ETL: limpia, modela, concilia y carga en una transacción (además genera CSV, ZIP y Excel)
 cd ..
-python3.12 -m venv /tmp/torres_milano_venv
-/tmp/torres_milano_venv/bin/pip install -r requirements.txt
-/tmp/torres_milano_venv/bin/jupyter nbconvert --to notebook --execute --inplace 02_ETL_Torres_Milano.ipynb
+python3.12 -m venv ~/.cache/torres_milano/venv
+~/.cache/torres_milano/venv/bin/pip install -r requirements.txt
+~/.cache/torres_milano/venv/bin/jupyter nbconvert --to notebook --execute 02_ETL_Torres_Milano.ipynb \
+    --output-dir ~/.cache/torres_milano --output 02_ETL_Torres_Milano.ejecutado.ipynb   # no modifica el cuaderno
 
 # 4. Pruebas de aceptación (conteos, integridad, grano, cifras del documento y conciliación)
 cd postgres

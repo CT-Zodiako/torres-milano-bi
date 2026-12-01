@@ -198,7 +198,7 @@ Con los filtros vacíos. Reproducidos con SQL sobre PostgreSQL (`extras/consulta
 | `extras/pruebas/` | Pruebas de regresión (ver abajo) |
 | `extras/TemaUnimayor.json` | Tema de colores |
 
-**Pruebas de regresión.** Desde la carpeta del proyecto (`Trabajo final/`); cada una termina con código distinto de 0
+**Pruebas de regresión.** Desde la raíz del repositorio; cada una termina con código distinto de 0
 si algo falla.
 
 ```bash

@@ -19,7 +19,9 @@ COMPOSE=(docker compose -f "$RAIZ/postgres/docker-compose.yml")
 export TM_PG_PUERTO="${TM_PG_PUERTO:-5433}"
 export TM_MB_PUERTO="${TM_MB_PUERTO:-3000}"
 PUERTO_PGADMIN=5050
-VENV_ETL=/tmp/torres_milano_venv
+# Carpeta propia del usuario (no /tmp, que es compartida) para el entorno del ETL.
+CACHE_TM="${XDG_CACHE_HOME:-$HOME/.cache}/torres_milano"
+VENV_ETL="$CACHE_TM/venv"
 
 REINICIAR=0
 CON_ETL=0
@@ -39,9 +41,11 @@ Opciones:
   --reiniciar      DESTRUCTIVO: borra contenedores y volúmenes del proyecto (datos de
                    PostgreSQL, pgAdmin y Metabase) y reconstruye todo desde cero.
   --etl            Carga los datos ejecutando el cuaderno 02_ETL_Torres_Milano.ipynb
-                   (necesita python3.12; crea un entorno en $VENV_ETL) en lugar de
-                   los CSV de salida_etl/csv_postgresql/. Siempre recarga (el ETL vacía
-                   y carga las tablas) y regenera salida_etl/ y csv_postgresql.zip.
+                   en lugar de los CSV de salida_etl/csv_postgresql/. Necesita python3.12;
+                   crea un entorno en $VENV_ETL.
+                   Siempre recarga (el ETL vacía y carga las tablas) y regenera
+                   salida_etl/ y csv_postgresql.zip. No modifica el cuaderno: la copia
+                   ejecutada queda en $CACHE_TM/.
   --sin-verificar  No ejecuta metabase/verificar_metabase.py al final.
 
 Variables de entorno:
@@ -114,6 +118,13 @@ docker info >/dev/null 2>&1 \
     || error "Docker está instalado pero no está corriendo. Abra Docker Desktop, espere a que diga «Engine running» y vuelva a ejecutar ./levantar.sh."
 docker compose version >/dev/null 2>&1 \
     || error "Falta Docker Compose v2 (el comando «docker compose»). Actualice Docker Desktop."
+# «up --wait-timeout» solo existe en Compose v2 recientes.
+ayuda_up="$(docker compose up --help 2>&1 || true)"
+case "$ayuda_up" in
+    *--wait-timeout*) ;;
+    *) error "Su Docker Compose ($(docker compose version --short 2>/dev/null || echo 'versión desconocida')) es antiguo: no admite «docker compose up --wait-timeout».
+  Actualice Docker Desktop (o el plugin Docker Compose) a la versión más reciente y vuelva a ejecutar ./levantar.sh." ;;
+esac
 command -v python3 >/dev/null 2>&1 \
     || error "Falta python3 (solo biblioteca estándar). Instálelo desde https://www.python.org/downloads/ y vuelva a intentar."
 if [ "$CON_ETL" -eq 1 ]; then
@@ -149,28 +160,55 @@ paso "Arrancando PostgreSQL, pgAdmin y Metabase (la primera vez descarga imágen
 # 3. Modelo y datos
 # ---------------------------------------------------------------------
 paso "Revisando el modelo y los datos"
-modelo="$(psql_bd -At -c "SELECT to_regclass('dw.fact_recepcion') IS NOT NULL")"
-filas=0
-if [ "$modelo" = "t" ]; then
-    filas="$(psql_bd -At -c "SELECT count(*) FROM dw.fact_recepcion")"
-else
+# Objetos esperados, tomados de los propios scripts: las 19 tablas que carga
+# sql/07_carga_csv.sql y las vistas que crea sql/05_vistas_mart.sql.
+TABLAS=($(sed -n 's/^\\copy \([a-z_.]*\).*/\1/p' "$RAIZ/sql/07_carga_csv.sql"))
+VISTAS=($(sed -n 's/^CREATE OR REPLACE VIEW \(mart\.[a-z0-9_]*\).*/\1/p' "$RAIZ/sql/05_vistas_mart.sql"))
+[ "${#TABLAS[@]}" -gt 0 ] && [ "${#VISTAS[@]}" -gt 0 ] \
+    || error "No se pudo leer la lista de tablas y vistas de sql/07_carga_csv.sql y sql/05_vistas_mart.sql."
+OBJETOS=("${TABLAS[@]}" "${VISTAS[@]}")
+
+# Devuelve «número de objetos que faltan|lista».
+revision="$(psql_bd -At -c "SELECT count(*) || '|' || coalesce(string_agg(o, ', '), '') FROM unnest(string_to_array('${OBJETOS[*]}', ' ')) AS o WHERE to_regclass(o) IS NULL")"
+nfaltan="${revision%%|*}"
+faltan="${revision#*|}"
+vacias=""
+if [ "$nfaltan" -eq 0 ]; then
+    # Modelo completo: ¿alguna de las 19 tablas está vacía?
+    consulta=""
+    for t in "${TABLAS[@]}"; do
+        consulta+="${consulta:+ UNION ALL }SELECT '$t' WHERE NOT EXISTS (SELECT FROM $t)"
+    done
+    vacias="$(psql_bd -At -c "SELECT string_agg(t, ', ') FROM ($consulta) AS v(t)")"
+elif [ "$nfaltan" -eq "${#OBJETOS[@]}" ]; then
     echo "La base está vacía: se crea el modelo (esquemas, dimensiones, hechos, staging y vistas mart)."
     sql_archivo /proyecto/DDL_modelo_dimensional_torres_milano.sql "creación del modelo (DDL)"
+    vacias="todas"
+else
+    # El DDL usa CREATE TABLE sin IF NOT EXISTS: no se puede repetir sobre un modelo a medias.
+    error "El modelo de la base está incompleto: faltan $faltan.
+  No se puede completar sin riesgo (el DDL no se puede repetir sobre tablas que ya existen).
+  Para reconstruirlo desde cero use ./levantar.sh --reiniciar (DESTRUCTIVO: borra la base y lo configurado en Metabase)."
 fi
 
 if [ "$CON_ETL" -eq 1 ]; then
     paso "Cargando con el ETL (02_ETL_Torres_Milano.ipynb, entorno $VENV_ETL)"
+    mkdir -p "$CACHE_TM" || error "No se pudo crear la carpeta $CACHE_TM."
     [ -x "$VENV_ETL/bin/python" ] || python3.12 -m venv "$VENV_ETL" \
         || error "No se pudo crear el entorno de Python en $VENV_ETL."
     "$VENV_ETL/bin/pip" install -q -r "$RAIZ/requirements.txt" \
         || error "No se pudieron instalar las dependencias del ETL (requirements.txt)."
+    # El cuaderno corre en la raíz del repositorio (su carpeta); la copia ejecutada va a
+    # $CACHE_TM para no modificar el cuaderno versionado.
     (cd "$RAIZ" && PGHOST=127.0.0.1 PGPORT="$TM_PG_PUERTO" \
-        "$VENV_ETL/bin/jupyter" nbconvert --to notebook --execute --inplace 02_ETL_Torres_Milano.ipynb) \
+        "$VENV_ETL/bin/jupyter" nbconvert --to notebook --execute 02_ETL_Torres_Milano.ipynb \
+            --output-dir "$CACHE_TM" --output 02_ETL_Torres_Milano.ejecutado.ipynb) \
         || error "Falló el ETL (02_ETL_Torres_Milano.ipynb)."
-elif [ "$filas" -gt 0 ]; then
-    echo "La base ya tiene datos (dw.fact_recepcion: $filas filas): no se vuelven a cargar."
+elif [ -z "$vacias" ]; then
+    echo "La base ya tiene datos (las ${#TABLAS[@]} tablas de dw y stg tienen filas): no se vuelven a cargar."
 else
-    paso "Cargando los datos desde salida_etl/csv_postgresql/ (19 CSV, una transacción)"
+    [ "$vacias" = "todas" ] || echo "Tablas vacías: $vacias. Se recargan las ${#TABLAS[@]} tablas desde los CSV."
+    paso "Cargando los datos desde salida_etl/csv_postgresql/ (${#TABLAS[@]} CSV, una transacción)"
     sql_archivo /proyecto/sql/07_carga_csv.sql "carga desde CSV"
     echo "Datos cargados."
 fi
@@ -180,7 +218,15 @@ fi
 # ---------------------------------------------------------------------
 paso "Pruebas de aceptación de la bodega (sql/99_pruebas.sql)"
 sql_archivo /proyecto/sql/99_pruebas.sql "pruebas de aceptación: alguna prueba falló"
-printf '%s\n' "$SALIDA_SQL" | grep -A2 'pruebas | conformes | fallidas'
+printf '%s\n' "$SALIDA_SQL" | grep -A2 'pruebas | conformes | fallidas' || true
+# Además del código de salida de psql, revisa el resumen (si se puede leer).
+fallidas="$(printf '%s\n' "$SALIDA_SQL" | awk -F'|' '/pruebas \| conformes \| fallidas/ { getline; getline; gsub(/ /, "", $3); print $3; exit }')"
+case "$fallidas" in
+    '' | *[!0-9]*) echo "Aviso: no se pudo leer el resumen de las pruebas; psql terminó sin errores." ;;
+    0) ;;
+    *) printf '%s\n' "$SALIDA_SQL" | grep 'FALLA' >&2 || true
+       error "Pruebas de aceptación: $fallidas fallida(s) (sql/99_pruebas.sql)." ;;
+esac
 
 paso "Rol de solo lectura para Metabase (metabase/rol_lectura_metabase.sql)"
 sql_archivo /proyecto/metabase/rol_lectura_metabase.sql "rol de solo lectura torres_lectura"

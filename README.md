@@ -34,7 +34,7 @@ imprime las direcciones y las credenciales. Abra Metabase en <http://127.0.0.1:3
 |---|---|---|
 | Docker Desktop (con Docker Compose v2) | PostgreSQL, pgAdmin y Metabase | Debe estar **abierto** (Engine running). Funciona en Intel y Apple Silicon. |
 | Python 3 | Configurar y verificar Metabase | Solo biblioteca estándar: no hay que instalar paquetes. |
-| Python 3.12 | Solo para `./levantar.sh --etl` | Crea su propio entorno en `/tmp/torres_milano_venv`. |
+| Python 3.12 | Solo para `./levantar.sh --etl` | Crea su propio entorno en `~/.cache/torres_milano/venv` (o `$XDG_CACHE_HOME/torres_milano/venv`). |
 | Bash | Ejecutar `levantar.sh` | macOS y Linux lo traen. **Windows:** use WSL2 (recomendado) o Git Bash. |
 
 ## Qué queda funcionando
@@ -57,10 +57,10 @@ Cada paso tiene su comando manual equivalente (desde la raíz del repositorio; `
 
 | # | Paso | Equivalente manual |
 |---|---|---|
-| 1 | Revisa requisitos: Docker instalado y corriendo, Compose v2, `python3`, puertos libres | `docker info`, `docker compose version` |
+| 1 | Revisa requisitos: Docker instalado y corriendo, Compose v2 reciente (con `up --wait-timeout`), `python3`, puertos libres | `docker info`, `docker compose version`, `docker compose up --help` |
 | 2 | Arranca los 3 servicios y espera a que estén sanos | `dc up -d --wait` |
-| 3 | Si la base no tiene el modelo, lo crea (esquemas, dimensiones, hechos, staging, vistas `mart`) | `dc exec -T postgres psql -U torres -d torres_milano -f /proyecto/DDL_modelo_dimensional_torres_milano.sql` |
-| 4 | Si no hay datos, carga los 19 CSV en una transacción; **si ya hay datos, no recarga** | `dc exec -T postgres psql -U torres -d torres_milano -f /proyecto/sql/07_carga_csv.sql` |
+| 3 | Si la base no tiene el modelo, lo crea (esquemas, dimensiones, hechos, staging, vistas `mart`); si está a medias, se detiene y explica cómo reconstruirlo | `dc exec -T postgres psql -U torres -d torres_milano -f /proyecto/DDL_modelo_dimensional_torres_milano.sql` |
+| 4 | Si alguna de las 19 tablas está vacía, carga los 19 CSV en una transacción; **si todas tienen datos, no recarga** | `dc exec -T postgres psql -U torres -d torres_milano -f /proyecto/sql/07_carga_csv.sql` |
 | 5 | Pruebas de aceptación de la bodega (termina con error si alguna falla) | `dc exec -T postgres psql -U torres -d torres_milano -f /proyecto/sql/99_pruebas.sql` |
 | 6 | Rol de solo lectura `torres_lectura` para Metabase | `dc exec -T postgres psql -U torres -d torres_milano -f /proyecto/metabase/rol_lectura_metabase.sql` |
 | 7 | Configura Metabase: administrador, conexión, preguntas, tableros y página de inicio | `python3 -I metabase/configurar_metabase.py` |
@@ -77,7 +77,7 @@ se quiera, desde cualquier carpeta.
 |---|---|
 | `--ayuda` | Muestra la ayuda y termina. |
 | `--reiniciar` | **Destructivo.** Borra contenedores y volúmenes del proyecto (base de datos, pgAdmin y Metabase) y reconstruye todo. |
-| `--etl` | Carga ejecutando el ETL real (cuaderno) en lugar de los CSV. Necesita Python 3.12. Siempre recarga y regenera `salida_etl/` y `csv_postgresql.zip`. |
+| `--etl` | Carga ejecutando el ETL real (cuaderno) en lugar de los CSV. Necesita Python 3.12. Siempre recarga y regenera `salida_etl/` y `csv_postgresql.zip`. No modifica el cuaderno: la copia ejecutada queda en `~/.cache/torres_milano/`. |
 | `--sin-verificar` | Omite el paso 8. |
 
 | Variable | Por defecto | Para qué |
@@ -145,6 +145,8 @@ docker compose -f postgres/docker-compose.yml logs -f metabase   # registro de M
 | Mac con Apple Silicon (M1/M2/M3…) | Funciona: todas las imágenes son multiarquitectura. |
 | `./levantar.sh: Permission denied` | `chmod +x levantar.sh` o ejecute `bash levantar.sh`. |
 | Una prueba falla después de cambiar datos a mano | Reconstruya: `./levantar.sh --reiniciar` (borra todo). |
+| «Su Docker Compose (…) es antiguo» | Su Compose no admite `up --wait-timeout`. Actualice Docker Desktop (o el plugin Docker Compose) y repita `./levantar.sh`. |
+| «El modelo de la base está incompleto: faltan …» | Faltan tablas o vistas y el modelo no se puede completar encima. Reconstruya con `./levantar.sh --reiniciar` (borra todo). |
 
 ## Para agentes de IA
 
