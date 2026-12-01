@@ -199,11 +199,16 @@ COMMENT ON VIEW mart.v_pn03_bajas_material IS 'PN-03: costo de las bajas por mat
 -- PN-04 · Calidad de proveedores (drill-across recepción × mal estado)
 --   Índice por valor   = valor mal estado / valor entradas.
 --   Índice por eventos = registros de mal estado / registros de entrada.
---   Devolución efectiva = valor devuelto o repuesto por el proveedor
---   (devolución parcial, devolución total, reposición) / valor entradas.
---   % recuperado = valor con acción que recupera el costo (incluye el
---   descuento en factura) / valor mal estado.
+--   % devuelto o repuesto sobre lo recibido = valor devuelto o repuesto
+--   por el proveedor (devolución parcial, devolución total, reposición)
+--   / valor entradas (12,4 % en total). No es la devolución efectiva.
+--   Devolución efectiva = valor en mal estado recuperado o devuelto (acción
+--   que recupera el costo: devolución, reposición o descuento en factura)
+--   / valor mal estado (69,6 % en total), como en Power BI y Metabase.
+--   Se borra antes de crearla porque CREATE OR REPLACE no puede renombrar
+--   columnas de una vista existente (ninguna otra vista depende de ella).
 -- ---------------------------------------------------------------------
+DROP VIEW IF EXISTS mart.v_pn04_calidad_proveedor;
 CREATE OR REPLACE VIEW mart.v_pn04_calidad_proveedor AS
 WITH
 rec AS (SELECT sk_proveedor, count(*) AS registros_entrada, sum(valor_total) AS valor_entradas
@@ -223,13 +228,13 @@ SELECT p.nombre_proveedor                                                     AS
        round(100 * mal.valor_mal_estado / nullif(rec.valor_entradas, 0), 2)   AS indice_mal_estado_valor,
        round(100.0 * mal.registros_mal_estado / nullif(rec.registros_entrada, 0), 2) AS indice_mal_estado_eventos,
        coalesce(mal.valor_devuelto_repuesto, 0)                               AS valor_devuelto_repuesto,
-       round(100 * coalesce(mal.valor_devuelto_repuesto, 0) / nullif(rec.valor_entradas, 0), 2) AS pct_devolucion_efectiva,
+       round(100 * coalesce(mal.valor_devuelto_repuesto, 0) / nullif(rec.valor_entradas, 0), 2) AS pct_devuelto_repuesto_sobre_recibido,
        coalesce(mal.valor_recuperado, 0)                                      AS valor_recuperado,
-       round(100 * coalesce(mal.valor_recuperado, 0) / nullif(mal.valor_mal_estado, 0), 2)    AS pct_recuperado,
+       round(100 * coalesce(mal.valor_recuperado, 0) / nullif(mal.valor_mal_estado, 0), 2)    AS pct_devolucion_efectiva,
        coalesce(mal.valor_no_recuperado, 0)                                   AS valor_no_recuperado
   FROM rec FULL JOIN mal USING (sk_proveedor)
   JOIN dw.dim_proveedor p USING (sk_proveedor);
-COMMENT ON VIEW mart.v_pn04_calidad_proveedor IS 'PN-04 (drill-across recepción × mal estado por proveedor): entradas, mal estado, índice de mal estado por valor y por eventos, devolución efectiva (devuelto o repuesto / entradas), % recuperado y valor no recuperado. Valores en pesos.';
+COMMENT ON VIEW mart.v_pn04_calidad_proveedor IS 'PN-04 (drill-across recepción × mal estado por proveedor): entradas, mal estado, índice de mal estado por valor y por eventos, % devuelto o repuesto sobre lo recibido (devuelto o repuesto / entradas), devolución efectiva (recuperado o devuelto / valor en mal estado) y valor no recuperado. Valores en pesos.';
 
 CREATE OR REPLACE VIEW mart.v_drill_recepcion_mal_estado AS
 WITH

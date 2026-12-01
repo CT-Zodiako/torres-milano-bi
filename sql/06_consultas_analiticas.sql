@@ -136,8 +136,8 @@ SELECT * FROM (
            round(indice_mal_estado_valor, 1)   AS indice_valor_pct,
            registros_mal_estado,
            round(indice_mal_estado_eventos, 1) AS indice_eventos_pct,
-           round(pct_devolucion_efectiva, 1)   AS devolucion_efectiva_pct,
-           round(pct_recuperado, 1)            AS recuperado_pct
+           round(pct_devuelto_repuesto_sobre_recibido, 1) AS devuelto_repuesto_sobre_recibido_pct,
+           round(pct_devolucion_efectiva, 1)   AS devolucion_efectiva_pct
       FROM mart.v_pn04_calidad_proveedor
     UNION ALL
     SELECT 'Total', round(sum(valor_entradas) / 1e6, 1), round(sum(valor_mal_estado) / 1e6, 1),

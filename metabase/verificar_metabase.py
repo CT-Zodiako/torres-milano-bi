@@ -17,8 +17,10 @@ POST /api/card/:id/query y el de tarjetas de tablero) y comprueba:
   6. Que los clics de detalle (material → «Detalle de material») y el filtro cruzado
      (proveedor) están definidos en las tarjetas esperadas.
   7. Que Metabase se conecta con el rol de solo lectura torres_lectura, sin permiso para
-     tablas temporales, y que un UPDATE enviado por Metabase es rechazado y la fila no
-     cambia (se compara xmin y el contenido de la fila antes y después, en PostgreSQL).
+     tablas temporales, y que un UPDATE enviado por Metabase es rechazado POR PERMISOS
+     (SQLSTATE 42501 o 25006; cualquier otro error es falla) y la fila no cambia (se compara
+     xmin y el contenido de la fila antes y después, en PostgreSQL). El UPDATE lleva WHERE false:
+     aunque el rol pudiera escribir, no modificaría ninguna fila.
 
 Solo usa la biblioteca estándar. Termina con código 1 si alguna comprobación falla.
 
@@ -86,11 +88,14 @@ FILAS = [
 
 NOMBRE_BD = 'Torres de Milano (PostgreSQL 18)'
 ROL_LECTURA = 'torres_lectura'
-# Escritura sobre una fila real que deja los mismos valores: si se ejecutara cambiaría el xmin
-# de la fila (prueba observable de la escritura) sin alterar los datos.
+# UPDATE sin efectos aunque el rol pudiera escribir (WHERE false: ninguna fila). PostgreSQL revisa
+# los permisos y el modo de solo lectura antes de ejecutar, así que el rol de solo lectura lo rechaza
+# con SQLSTATE 42501 (insufficient_privilege) o 25006 (read_only_sql_transaction).
 FILA_PRUEBA = 'orden = (SELECT min(orden) FROM stg.control_etl)'
-DML_PRUEBA = (f'WITH x AS (UPDATE stg.control_etl SET conforme = conforme WHERE {FILA_PRUEBA} RETURNING 1) '
+DML_PRUEBA = ('WITH x AS (UPDATE stg.control_etl SET conforme = conforme WHERE false RETURNING 1) '
               'SELECT count(*) AS filas FROM x')
+SQLSTATE_RECHAZO = {'42501', '25006'}
+MARCAS_RECHAZO = ('permission denied', 'read-only transaction')  # solo si la respuesta no trae SQLSTATE
 HUELLA_FILA = f"SELECT t.xmin::text || ' ' || md5(t::text) FROM stg.control_etl t WHERE {FILA_PRUEBA}"
 
 # Valor de prueba de cada filtro de tablero (por slug).
@@ -150,7 +155,9 @@ TABLEROS = [
 
 
 class Fallo(Exception):
-    pass
+    def __init__(self, mensaje, cuerpo=None):
+        super().__init__(mensaje)
+        self.cuerpo = cuerpo  # cuerpo de la respuesta HTTP de error, si lo hubo
 
 
 def pedir(metodo, ruta, cuerpo=None, sesion=None):
@@ -163,7 +170,8 @@ def pedir(metodo, ruta, cuerpo=None, sesion=None):
         with urllib.request.urlopen(req, timeout=TIEMPO) as r:
             texto = r.read().decode()
     except urllib.error.HTTPError as e:
-        raise Fallo(f'{metodo} {ruta} → HTTP {e.code}: {e.read().decode()[:300]}') from None
+        cuerpo = e.read().decode()
+        raise Fallo(f'{metodo} {ruta} → HTTP {e.code}: {cuerpo[:300]}', cuerpo) from None
     except urllib.error.URLError as e:
         raise Fallo(f'{metodo} {ruta} → sin conexión con Metabase ({e.reason})') from None
     return json.loads(texto) if texto else None
@@ -460,25 +468,37 @@ def main():
     comprobar('Metabase usa el rol de solo lectura', rol_conexion)
 
     def dml_rechazado():
-        # El hecho observable es que la fila no cambió (xmin y contenido iguales, leídos en PostgreSQL);
-        # no se depende del idioma del mensaje. Metabase devuelve el rechazo con estado "failed" o HTTP 4xx.
+        # Pasa solo si el rechazo es por permisos o solo lectura (SQLSTATE 42501 o 25006, que Metabase
+        # devuelve en «state», con estado "failed" o HTTP 4xx) y la fila no cambió (xmin y contenido
+        # iguales, leídos en PostgreSQL). Cualquier otro error (SQL o HTTP) es una falla.
         antes = sql_texto(HUELLA_FILA)
         if not antes:
             raise Fallo('stg.control_etl no tiene filas para la prueba')
         try:
             r = pedir('POST', '/api/dataset', {'database': bd_id()['id'], 'type': 'native',
                                                'native': {'query': DML_PRUEBA}}, estado['s'])
-            estado_q, error = r.get('status'), str(r.get('error') or '')
+            via = 'respuesta'
         except Fallo as e:
-            estado_q, error = 'rechazado por HTTP', str(e)
+            try:
+                r = json.loads(e.cuerpo or '')
+            except ValueError:
+                r = None
+            if not isinstance(r, dict):
+                raise Fallo(f'error sin respuesta de Metabase legible: {e}') from None
+            via = 'HTTP 4xx/5xx'
         despues = sql_texto(HUELLA_FILA)
+        estado_q, sqlstate, error = r.get('status'), r.get('state'), str(r.get('error') or '')
         if estado_q == 'completed':
             raise Fallo(f'el UPDATE se ejecutó (fila antes {antes}, después {despues})')
         if despues != antes:
             raise Fallo(f'Metabase reportó error pero la fila cambió ({antes} → {despues})')
-        motivo = next((c for c in ('42501', '25006', 'permission denied', 'read-only transaction') if c in error),
-                      error[:80])
-        return f'rechazado ({estado_q}; {motivo}); fila sin cambios (xmin {antes.split()[0]})'
+        if sqlstate in SQLSTATE_RECHAZO:
+            motivo = f'SQLSTATE {sqlstate}'
+        elif not sqlstate and any(m in error for m in MARCAS_RECHAZO):
+            motivo = next(m for m in MARCAS_RECHAZO if m in error)
+        else:
+            raise Fallo(f'rechazo que no es por permisos (SQLSTATE {sqlstate!r}): {error[:200]}')
+        return f'rechazado ({via}, {estado_q}; {motivo}); fila sin cambios (xmin {antes.split()[0]})'
     comprobar('UPDATE enviado por Metabase es rechazado y la fila no cambia', dml_rechazado)
 
     return informe(resultados)

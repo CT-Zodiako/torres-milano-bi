@@ -44,8 +44,9 @@ scripts (ver «Puertos» en `postgres/README.md`).
   cambia al menos una de sus tarjetas; compara las cifras filtradas de las leyendas (Figuras 11, 12 y 16:
   361.654.850; 49,4 %; 41,3 %; 35,2 %) con SQL independiente en PostgreSQL; revisa que los clics de detalle y el
   filtro cruzado estén definidos en sus tarjetas; y prueba que Metabase usa `torres_lectura` sin `TEMPORARY` y que
-  un UPDATE enviado por Metabase es rechazado y la fila no cambia (xmin y contenido iguales en PostgreSQL, sin
-  depender del idioma del mensaje). Los mapeos de filtros inesperados y los valores vacíos o no numéricos del SQL
+  un UPDATE enviado por Metabase (con `WHERE false`: no modificaría filas aunque el rol pudiera escribir) es
+  rechazado por permisos —SQLSTATE 42501 o 25006, sin depender del idioma del mensaje; cualquier otro error SQL o
+  HTTP cuenta como falla— y la fila no cambia (xmin y contenido iguales en PostgreSQL). Los mapeos de filtros inesperados y los valores vacíos o no numéricos del SQL
   independiente se registran como fallas, no como errores de Python. Para el SQL independiente usa `TM_PSQL`, un `psql` local con
   `PGHOST`, o el `psql` del contenedor `torres_milano_postgres`. Termina con código 1 si algo falla.
 - `capturar_metabase.py` (Playwright, Chromium sin ventana, 1600 px de ancho): inicia sesión y guarda las capturas.

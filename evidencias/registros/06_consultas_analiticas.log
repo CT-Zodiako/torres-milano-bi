@@ -126,16 +126,16 @@
          | Top 5                                        |                          |             50 |   721.3 |      65.6
 (6 rows)
 
-        proveedor        | entradas_m | mal_estado_m | indice_valor_pct | registros_mal_estado | indice_eventos_pct | devolucion_efectiva_pct | recuperado_pct 
--------------------------+------------+--------------+------------------+----------------------+--------------------+-------------------------+----------------
- Construnorte            |    11104.1 |       3913.6 |             35.2 |                  152 |               20.8 |                    21.3 |           70.3
- Formesan S.A.S.         |     1880.8 |        273.2 |             14.5 |                   46 |               19.7 |                     1.4 |           99.3
- Ferretería El Ferretero |     2141.3 |        278.5 |             13.0 |                  109 |               15.0 |                    11.4 |           92.5
- Ferretería Maracaibo    |     3036.7 |        337.0 |             11.1 |                   86 |               16.5 |                     1.9 |           21.0
- Ferro Estación          |      283.2 |         14.1 |              5.0 |                   40 |               20.6 |                     3.5 |           79.0
- Geoacopio               |     2485.1 |         78.8 |              3.2 |                   78 |               21.1 |                     1.7 |           61.0
- Ferretería La Reina     |     1329.6 |         35.2 |              2.7 |                  189 |               18.5 |                     1.5 |           70.4
- Total                   |    22260.9 |       4930.3 |             22.1 |                  700 |               18.4 |                    12.4 |           69.6
+        proveedor        | entradas_m | mal_estado_m | indice_valor_pct | registros_mal_estado | indice_eventos_pct | devuelto_repuesto_sobre_recibido_pct | devolucion_efectiva_pct 
+-------------------------+------------+--------------+------------------+----------------------+--------------------+--------------------------------------+-------------------------
+ Construnorte            |    11104.1 |       3913.6 |             35.2 |                  152 |               20.8 |                                 21.3 |                    70.3
+ Formesan S.A.S.         |     1880.8 |        273.2 |             14.5 |                   46 |               19.7 |                                  1.4 |                    99.3
+ Ferretería El Ferretero |     2141.3 |        278.5 |             13.0 |                  109 |               15.0 |                                 11.4 |                    92.5
+ Ferretería Maracaibo    |     3036.7 |        337.0 |             11.1 |                   86 |               16.5 |                                  1.9 |                    21.0
+ Ferro Estación          |      283.2 |         14.1 |              5.0 |                   40 |               20.6 |                                  3.5 |                    79.0
+ Geoacopio               |     2485.1 |         78.8 |              3.2 |                   78 |               21.1 |                                  1.7 |                    61.0
+ Ferretería La Reina     |     1329.6 |         35.2 |              2.7 |                  189 |               18.5 |                                  1.5 |                    70.4
+ Total                   |    22260.9 |       4930.3 |             22.1 |                  700 |               18.4 |                                 12.4 |                    69.6
 (8 rows)
 
         proveedor        | codigo_material |               nombre_material                | registros_entrada | recibido_m | registros_mal_estado | mal_estado_m | indice_valor_pct 

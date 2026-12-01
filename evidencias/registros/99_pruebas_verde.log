@@ -158,7 +158,7 @@ INSERT 0 22
  113 | 9. Vistas PN    | PN-03: top 5 materiales por costo de bajas (M$; exacto 721,32)                    |          721.3 |          721.3 | ✔
  114 | 9. Vistas PN    | PN-04: valor mal estado de los 7 proveedores ($)                                  |     4930346924 |  4930346924.00 | ✔
  115 | 9. Vistas PN    | PN-04: índice de mal estado por valor de Construnorte (%)                         |           35.2 |           35.2 | ✔
- 116 | 9. Vistas PN    | PN-04: devolución efectiva del total (%)                                          |           12.4 |           12.4 | ✔
+ 116 | 9. Vistas PN    | PN-04: devolución efectiva del total (%)                                          |           69.6 |           69.6 | ✔
  117 | 9. Vistas PN    | Drill-across recepción × mal estado: valor recibido ($)                           | 22260943735.00 | 22260943735.00 | ✔
  118 | 9. Vistas PN    | Drill-across recepción × mal estado: valor mal estado ($)                         |     4930346924 |  4930346924.00 | ✔
  119 | 9. Vistas PN    | PN-05: costo mensual de bajas = costo total ($)                                   |     1099574450 |  1099574450.00 | ✔
