@@ -44,20 +44,23 @@ SESION = None
 
 
 class ErrorApi(Exception):
-    pass
+    def __init__(self, mensaje, codigo=None, cuerpo=''):
+        super().__init__(mensaje)
+        self.codigo, self.cuerpo = codigo, cuerpo
 
 
-def api(metodo, ruta, cuerpo=None, sesion=True):
+def api(metodo, ruta, cuerpo=None, sesion=True, tiempo=TIEMPO):
     datos = None if cuerpo is None else json.dumps(cuerpo).encode()
     req = urllib.request.Request(URL + ruta, data=datos, method=metodo)
     req.add_header('Content-Type', 'application/json')
     if sesion and SESION:
         req.add_header('X-Metabase-Session', SESION)
     try:
-        with urllib.request.urlopen(req, timeout=TIEMPO) as r:
+        with urllib.request.urlopen(req, timeout=tiempo) as r:
             texto = r.read().decode()
     except urllib.error.HTTPError as e:
-        raise ErrorApi(f'{metodo} {ruta} → HTTP {e.code}: {e.read().decode()[:600]}') from None
+        cuerpo_error = e.read().decode()
+        raise ErrorApi(f'{metodo} {ruta} → HTTP {e.code}: {cuerpo_error[:600]}', e.code, cuerpo_error) from None
     except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
         motivo = getattr(e, 'reason', e)
         raise ErrorApi(f'{metodo} {ruta} → Metabase no responde en {URL} ({motivo}). '
@@ -67,17 +70,18 @@ def api(metodo, ruta, cuerpo=None, sesion=True):
 
 
 def esperar_metabase():
-    """GET /api/health hasta {"status": "ok"}, con un límite de ESPERA_ARRANQUE segundos."""
-    limite, ultimo = time.time() + ESPERA_ARRANQUE, None
-    while time.time() < limite:
+    """GET /api/health hasta {"status": "ok"}. Tiempo total ≤ ESPERA_ARRANQUE segundos: cada sondeo
+    y cada pausa se recortan al tiempo que queda."""
+    limite, ultimo = time.monotonic() + ESPERA_ARRANQUE, None
+    while (restante := limite - time.monotonic()) > 0.5:
         try:
-            if (api('GET', '/api/health', sesion=False) or {}).get('status') == 'ok':
+            if (api('GET', '/api/health', sesion=False, tiempo=min(TIEMPO, restante)) or {}).get('status') == 'ok':
                 paso(f'Metabase listo en {URL}')
                 return
             ultimo = 'arrancando'
         except ErrorApi as e:
             ultimo = str(e)
-        time.sleep(3)
+        time.sleep(max(0.0, min(3.0, limite - time.monotonic())))
     raise ErrorApi(f'Metabase no estuvo listo en {ESPERA_ARRANQUE} s. Último estado: {ultimo}')
 
 
@@ -138,8 +142,11 @@ def base_datos():
             did = api('POST', '/api/database', {'engine': 'postgres', 'name': NOMBRE_BD, 'details': detalles,
                                                  'is_full_sync': True, 'is_on_demand': False})['id']
     except ErrorApi as e:
-        raise ErrorApi(f'{e}\n¿Se creó el rol {ROL_LECTURA}? (desde postgres/: docker compose exec -T postgres psql '
-                       '-U torres -d torres_milano -f /proyecto/metabase/rol_lectura_metabase.sql)') from None
+        if not falla_de_conexion(e):
+            raise
+        raise ErrorApi(f'{e}\nMetabase no pudo conectarse a PostgreSQL con {ROL_LECTURA}. ¿Se creó el rol? (desde postgres/: '
+                       'docker compose exec -T postgres psql -U torres -d torres_milano '
+                       '-f /proyecto/metabase/rol_lectura_metabase.sql)', e.codigo, e.cuerpo) from None
     api('POST', f'/api/database/{did}/sync_schema')
     necesarios = {('dw', 'dim_fecha'), ('dw', 'fact_baja'), ('stg', 'control_etl'),
                   ('mart', 'v_conciliacion_resumen'), ('mart', 'v_pn02_mermas_ubicacion')}
@@ -154,6 +161,21 @@ def base_datos():
         time.sleep(3)
     paso(f'sincronizadas {len(tablas)} tablas y vistas (dw, stg, mart)')
     return did, tablas
+
+
+def falla_de_conexion(e):
+    """True si Metabase rechazó los datos de conexión (validación: HTTP 400 con "message" y, si trae
+    "errors", solo sobre campos de la conexión). Otros errores (404, 500, red, parámetros) no."""
+    if e.codigo != 400:
+        return False
+    try:
+        cuerpo = json.loads(e.cuerpo)
+    except ValueError:
+        return False
+    if not isinstance(cuerpo, dict) or 'message' not in cuerpo or 'specific-errors' in cuerpo:
+        return False
+    errores = cuerpo.get('errors') or {}
+    return isinstance(errores, dict) and set(errores) <= {'host', 'port', 'dbname', 'user', 'password', 'ssl'}
 
 
 def campos_filtro(tablas):

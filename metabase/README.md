@@ -26,8 +26,11 @@ scripts (ver «Puertos» en `postgres/README.md`).
 
 - `rol_lectura_metabase.sql` (idempotente): crea el rol `torres_lectura` / `lectura2024` (demostración local, no
   secreto) con `SELECT` sobre `dw`, `stg` y `mart` y privilegios por defecto para las tablas y vistas que `torres`
-  cree después. Metabase se conecta con ese rol, nunca con `torres`: un INSERT, UPDATE, DELETE o CREATE enviado desde
-  Metabase falla por permisos.
+  cree después, y revoca `TEMPORARY` de `PUBLIC` en la base (sin tablas temporales; `torres` no se ve afectado).
+  Metabase se conecta con ese rol, nunca con `torres`: un INSERT, UPDATE, DELETE o CREATE enviado desde Metabase
+  falla por permisos. Termina con error si al final algún permiso no es el esperado. Hay que volver a ejecutarlo
+  después de cada reconstrucción de la base (`docker compose down -v` borra el rol) o si se borran y crean de nuevo
+  los esquemas `dw`, `stg` o `mart`.
 - `configurar_metabase.py` (solo biblioteca estándar): espera a que Metabase responda en `/api/health` (máximo
   180 s; si no, termina con un mensaje claro), crea el administrador de demostración (`admin@torresmilano.com` /
   `torres2024`, valores locales, no secretos), fija el formato regional (es; miles con punto y decimales con coma),
@@ -40,8 +43,10 @@ scripts (ver «Puertos» en `postgres/README.md`).
   de cada tablero, en cada etiqueta a la que está conectado (también `v_etapa` y `v_torre` de la vista mart),
   cambia al menos una de sus tarjetas; compara las cifras filtradas de las leyendas (Figuras 11, 12 y 16:
   361.654.850; 49,4 %; 41,3 %; 35,2 %) con SQL independiente en PostgreSQL; revisa que los clics de detalle y el
-  filtro cruzado estén definidos en sus tarjetas; y prueba que Metabase usa `torres_lectura` y que un UPDATE
-  enviado por Metabase es rechazado por permisos. Para el SQL independiente usa `TM_PSQL`, un `psql` local con
+  filtro cruzado estén definidos en sus tarjetas; y prueba que Metabase usa `torres_lectura` sin `TEMPORARY` y que
+  un UPDATE enviado por Metabase es rechazado y la fila no cambia (xmin y contenido iguales en PostgreSQL, sin
+  depender del idioma del mensaje). Los mapeos de filtros inesperados y los valores vacíos o no numéricos del SQL
+  independiente se registran como fallas, no como errores de Python. Para el SQL independiente usa `TM_PSQL`, un `psql` local con
   `PGHOST`, o el `psql` del contenedor `torres_milano_postgres`. Termina con código 1 si algo falla.
 - `capturar_metabase.py` (Playwright, Chromium sin ventana, 1600 px de ancho): inicia sesión y guarda las capturas.
   Cada paso tiene un límite de 30 s, cada captura va en su propio `try/except` y antes de capturar espera a que todas

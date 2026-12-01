@@ -68,6 +68,10 @@ python3.12 -m venv /tmp/torres_milano_venv
 # 4. Pruebas de aceptación (conteos, integridad, grano, cifras del documento y conciliación)
 cd postgres
 docker compose exec -T postgres psql -U torres -d torres_milano -f /proyecto/sql/99_pruebas.sql
+
+# 5. Rol de solo lectura de Metabase: SIEMPRE después de reconstruir (down -v borra el rol; si se borran y crean
+#    de nuevo dw, stg o mart se pierden sus permisos). Termina con error si algún permiso no es el esperado.
+docker compose exec -T postgres psql -U torres -d torres_milano -f /proyecto/metabase/rol_lectura_metabase.sql
 ```
 
 El contenedor de PostgreSQL ve la carpeta del proyecto en `/proyecto` (solo lectura), por eso los scripts se
@@ -122,12 +126,16 @@ Metabase OSS corre en <http://127.0.0.1:3000> (solo en este equipo; puerto confi
 así que lo configurado se conserva al detener y volver a arrancar. `docker compose ps` lo muestra `healthy` cuando
 `/api/health` responde. Se conecta a la base con host `postgres`, puerto `5432` (red interna de Docker), base
 `torres_milano` y el **rol de solo lectura** `torres_lectura` (no con `torres`): puede leer `dw`, `stg` y `mart`,
-pero cualquier INSERT, UPDATE, DELETE o CREATE enviado desde Metabase falla por permisos.
+pero cualquier INSERT, UPDATE, DELETE o CREATE enviado desde Metabase falla por permisos, y tampoco puede crear tablas
+temporales (el script revoca `TEMPORARY` de `PUBLIC` en la base; `torres`, superusuario y dueño, no se ve afectado:
+el ETL, `sql/99_pruebas.sql` y pgAdmin siguen funcionando). El rol y sus permisos se pierden al reconstruir la base
+(paso 5 de «Reconstruir todo desde cero»): vuelva a ejecutar el script antes de `configurar_metabase.py`.
 
 Credenciales de demostración local (no son secretos): `admin@torresmilano.com` / `torres2024`. Se pueden cambiar con
 las variables `TM_MB_EMAIL` y `TM_MB_PASSWORD` al ejecutar los scripts. **No las use en un servidor compartido.**
 
-Reconstruir los tableros (con PostgreSQL cargado, pasos 1–4 de arriba). Desde la carpeta del proyecto:
+Reconstruir los tableros (con PostgreSQL cargado, pasos 1–4 de arriba; el rol es el paso 5 y se repite aquí). Desde la
+carpeta del proyecto:
 
 ```bash
 cd postgres && docker compose up -d               # arranca también Metabase (tarda ~1 min la primera vez)

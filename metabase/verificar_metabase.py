@@ -16,8 +16,9 @@ POST /api/card/:id/query y el de tarjetas de tablero) y comprueba:
      49,4 %; 41,3 %; 35,2 %) coinciden con SQL independiente ejecutado en PostgreSQL.
   6. Que los clics de detalle (material → «Detalle de material») y el filtro cruzado
      (proveedor) están definidos en las tarjetas esperadas.
-  7. Que Metabase se conecta con el rol de solo lectura torres_lectura y que una
-     modificación de datos (UPDATE) enviada por Metabase es rechazada.
+  7. Que Metabase se conecta con el rol de solo lectura torres_lectura, sin permiso para
+     tablas temporales, y que un UPDATE enviado por Metabase es rechazado y la fila no
+     cambia (se compara xmin y el contenido de la fila antes y después, en PostgreSQL).
 
 Solo usa la biblioteca estándar. Termina con código 1 si alguna comprobación falla.
 
@@ -85,10 +86,12 @@ FILAS = [
 
 NOMBRE_BD = 'Torres de Milano (PostgreSQL 18)'
 ROL_LECTURA = 'torres_lectura'
-# Modificación que no cambia ninguna fila (WHERE false): con el rol de escritura termina sin
-# error; con el de solo lectura debe fallar por permisos.
-DML_PRUEBA = ('WITH x AS (UPDATE stg.control_etl SET conforme = conforme WHERE false RETURNING 1) '
+# Escritura sobre una fila real que deja los mismos valores: si se ejecutara cambiaría el xmin
+# de la fila (prueba observable de la escritura) sin alterar los datos.
+FILA_PRUEBA = 'orden = (SELECT min(orden) FROM stg.control_etl)'
+DML_PRUEBA = (f'WITH x AS (UPDATE stg.control_etl SET conforme = conforme WHERE {FILA_PRUEBA} RETURNING 1) '
               'SELECT count(*) AS filas FROM x')
+HUELLA_FILA = f"SELECT t.xmin::text || ' ' || md5(t::text) FROM stg.control_etl t WHERE {FILA_PRUEBA}"
 
 # Valor de prueba de cada filtro de tablero (por slug).
 VALOR_FILTRO = {'anio': '2024', 'etapa': 'Etapa 3', 'torre': 'Torre A', 'categoria': 'Acero y Refuerzo',
@@ -104,8 +107,8 @@ def _sql_filtrado(hecho, where, expr='sum(f.valor_total)'):
 
 
 def _sql_indice(where):
-    return (f"SELECT round(100 * ({_sql_filtrado('fact_mal_estado', where)}) / "
-            f"({_sql_filtrado('fact_recepcion', where)}), 1)")
+    return (f"SELECT round(100 * ({_sql_filtrado('fact_mal_estado', where)})::numeric / "
+            f"nullif(({_sql_filtrado('fact_recepcion', where)})::numeric, 0), 1)")
 
 
 # Cifras filtradas citadas en las leyendas de metabase/README.md:
@@ -176,7 +179,19 @@ def comando_psql():
 
 
 def sql_independiente(consulta):
-    """Un valor escalar calculado directamente en PostgreSQL (sin pasar por Metabase)."""
+    """Un valor numérico calculado directamente en PostgreSQL (sin pasar por Metabase)."""
+    texto = sql_texto(consulta)
+    try:
+        valor = Decimal(texto)
+    except ArithmeticError:
+        valor = None
+    if valor is None or not valor.is_finite():
+        raise Fallo(f'PostgreSQL devolvió {texto!r} (vacío, NULL o no numérico) para: {consulta[:120]}')
+    return valor
+
+
+def sql_texto(consulta):
+    """Un valor escalar (texto) calculado directamente en PostgreSQL."""
     try:
         r = subprocess.run(comando_psql() + ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-c', consulta],
                            capture_output=True, text=True, timeout=60)
@@ -184,7 +199,36 @@ def sql_independiente(consulta):
         raise Fallo(f'no se pudo ejecutar psql: {e}') from None
     if r.returncode != 0:
         raise Fallo(f'psql terminó con código {r.returncode}: {r.stderr.strip()[:300]}')
-    return Decimal(r.stdout.strip())
+    return r.stdout.strip()
+
+
+def huella(filas_resultado):
+    """Resultado sin depender del orden de las filas (para comparar con y sin filtro)."""
+    return sorted(json.dumps(f, sort_keys=True, default=str) for f in filas_resultado)
+
+
+def mapeos(d):
+    """Agrupa los mapeos del tablero por (slug, etiqueta). Los mapeos con forma inesperada,
+    hacia filtros inexistentes o con un slug sin valor de prueba se devuelven como problemas."""
+    por_id = {p.get('id'): p for p in d.get('parameters') or []}
+    grupos, problemas, mapeados = {}, [], set()
+    for dc in d.get('dashcards') or []:
+        tarjeta = (dc.get('card') or {}).get('name', f"tarjeta {dc.get('id')}")
+        for m in dc.get('parameter_mappings') or []:
+            p = por_id.get(m.get('parameter_id'))
+            destino = m.get('target')
+            if p is not None:
+                mapeados.add(p.get('slug'))
+            if p is None:
+                problemas.append(f"«{tarjeta}»: mapeo hacia el filtro inexistente {m.get('parameter_id')!r}")
+            elif not (isinstance(destino, list) and len(destino) >= 2 and isinstance(destino[1], list)
+                      and len(destino[1]) >= 2 and destino[1][0] == 'template-tag'):
+                problemas.append(f'«{tarjeta}»: mapeo de «{p.get("slug")}» con destino inesperado {destino!r}')
+            elif p.get('slug') not in VALOR_FILTRO:
+                problemas.append(f'«{tarjeta}»: filtro «{p.get("slug")}» sin valor de prueba')
+            else:
+                grupos.setdefault((p['slug'], destino[1][1]), []).append(dc)
+    return grupos, problemas, mapeados
 
 
 def filas(resultado):
@@ -311,10 +355,13 @@ def main():
 
     def correr_dc(d, dc, filtros):
         """Ejecuta una tarjeta del tablero con los filtros {slug: valor} y luego los deja vacíos."""
-        por_id = {p['id']: p for p in d['parameters']}
-        params = [{'id': m['parameter_id'], 'type': por_id[m['parameter_id']]['type'],
-                   'value': [filtros[por_id[m['parameter_id']]['slug']]], 'target': m['target']}
-                  for m in dc['parameter_mappings'] if por_id[m['parameter_id']]['slug'] in filtros]
+        por_id = {p.get('id'): p for p in d.get('parameters') or []}
+        params = []
+        for m in dc.get('parameter_mappings') or []:
+            p = por_id.get(m.get('parameter_id'))
+            if p is not None and p.get('slug') in filtros:
+                params.append({'id': p['id'], 'type': p.get('type'), 'value': [filtros[p['slug']]],
+                               'target': m.get('target')})
         if len({p['id'] for p in params}) != len(filtros):
             raise Fallo(f"«{dc['card']['name']}» no está conectada a todos los filtros {sorted(filtros)}")
         ruta = f"/api/dashboard/{d['id']}/dashcard/{dc['id']}/card/{dc['card_id']}/query"
@@ -332,14 +379,11 @@ def main():
         except Fallo as e:
             comprobar(f'Filtros de «{nombre}»', lambda e=e: falla(str(e)))
             continue
-        por_id = {p['id']: p for p in d['parameters']}
-        grupos = {}
-        for dc in d['dashcards']:
-            for m in dc.get('parameter_mappings') or []:
-                clave = (por_id[m['parameter_id']]['slug'], m['target'][1][1])
-                grupos.setdefault(clave, []).append(dc)
-        for slug in [p['slug'] for p in d['parameters']]:
-            if not any(k[0] == slug for k in grupos):
+        grupos, problemas, mapeados = mapeos(d)
+        if problemas:
+            comprobar(f'Mapeos de filtros · {nombre}', lambda problemas=problemas: falla('; '.join(problemas)))
+        for slug in [p.get('slug') for p in d.get('parameters') or []]:
+            if slug not in mapeados:
                 comprobar(f'Filtro «{slug}» · {nombre}',
                           lambda slug=slug: falla(f'el filtro {slug} no está conectado a ninguna tarjeta'))
         for (slug, tag), candidatas in sorted(grupos.items()):
@@ -347,7 +391,7 @@ def main():
                 for dc in candidatas:
                     base = correr_dc(d, dc, {})
                     filtrado = correr_dc(d, dc, {slug: VALOR_FILTRO[slug]})
-                    if filtrado != base:
+                    if huella(filtrado) != huella(base):
                         return f"{slug} = {VALOR_FILTRO[slug]} cambia «{dc['card']['name']}» ({len(candidatas)} tarjetas conectadas)"
                 raise Fallo(f'{slug} = {VALOR_FILTRO[slug]} no cambia ninguna de sus {len(candidatas)} tarjetas')
             comprobar(f'Filtro «{slug}» → etiqueta {tag} · {nombre}', f)
@@ -404,27 +448,38 @@ def main():
         usuario = (bd_id().get('details') or {}).get('user')
         if usuario != ROL_LECTURA:
             raise Fallo(f'Metabase se conecta como {usuario!r}, se esperaba {ROL_LECTURA!r}')
-        r = pedir('POST', '/api/dataset', {'database': bd_id()['id'], 'type': 'native',
-                                           'native': {'query': 'SELECT current_user AS usuario'}}, estado['s'])
-        actual = filas(r)[0]['usuario']
-        if actual != ROL_LECTURA:
-            raise Fallo(f'current_user = {actual}')
-        return f'usuario de conexión y current_user = {actual}'
+        r = pedir('POST', '/api/dataset', {'database': bd_id()['id'], 'type': 'native', 'native': {'query':
+                  "SELECT current_user AS usuario, has_database_privilege(current_database(), 'TEMPORARY') AS temporales"}},
+                  estado['s'])
+        fila = filas(r)[0]
+        if fila['usuario'] != ROL_LECTURA:
+            raise Fallo(f"current_user = {fila['usuario']}")
+        if fila['temporales'] is not False:
+            raise Fallo(f"{ROL_LECTURA} puede crear tablas temporales ({fila['temporales']})")
+        return f"usuario de conexión y current_user = {fila['usuario']}, sin TEMPORARY"
     comprobar('Metabase usa el rol de solo lectura', rol_conexion)
 
     def dml_rechazado():
-        # Metabase responde el error de la consulta con estado "failed" (HTTP 202) o con HTTP 400.
+        # El hecho observable es que la fila no cambió (xmin y contenido iguales, leídos en PostgreSQL);
+        # no se depende del idioma del mensaje. Metabase devuelve el rechazo con estado "failed" o HTTP 4xx.
+        antes = sql_texto(HUELLA_FILA)
+        if not antes:
+            raise Fallo('stg.control_etl no tiene filas para la prueba')
         try:
             r = pedir('POST', '/api/dataset', {'database': bd_id()['id'], 'type': 'native',
                                                'native': {'query': DML_PRUEBA}}, estado['s'])
             estado_q, error = r.get('status'), str(r.get('error') or '')
         except Fallo as e:
-            estado_q, error = 'HTTP 400', str(e)
-        if estado_q == 'completed' or 'permission denied' not in error:
-            raise Fallo(f'el UPDATE no fue rechazado por permisos (status {estado_q}, error {error[:200]!r})')
-        inicio = error.index('permission denied')
-        return f"rechazado ({estado_q}): {error[inicio:].split(chr(34))[0][:80]}"
-    comprobar('UPDATE enviado por Metabase es rechazado', dml_rechazado)
+            estado_q, error = 'rechazado por HTTP', str(e)
+        despues = sql_texto(HUELLA_FILA)
+        if estado_q == 'completed':
+            raise Fallo(f'el UPDATE se ejecutó (fila antes {antes}, después {despues})')
+        if despues != antes:
+            raise Fallo(f'Metabase reportó error pero la fila cambió ({antes} → {despues})')
+        motivo = next((c for c in ('42501', '25006', 'permission denied', 'read-only transaction') if c in error),
+                      error[:80])
+        return f'rechazado ({estado_q}; {motivo}); fila sin cambios (xmin {antes.split()[0]})'
+    comprobar('UPDATE enviado por Metabase es rechazado y la fila no cambia', dml_rechazado)
 
     return informe(resultados)
 
