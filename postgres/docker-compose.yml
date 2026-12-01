@@ -1,13 +1,13 @@
 # =====================================================================
-#  Torres de Milano · PostgreSQL 18 + pgAdmin 4 (entorno local de demostración)
+#  Torres de Milano · PostgreSQL 18 + pgAdmin 4 + Metabase (entorno local de demostración)
 #
 #  Uso (desde esta carpeta):   docker compose up -d
 #  Credenciales: valores de demostración local, NO secretos (ver README.md).
 #  Los puertos se publican solo en 127.0.0.1 (este equipo).
 #
-#  Para agregar otro servicio (por ejemplo Metabase) basta con declararlo
-#  bajo `services:` en la red `torres_milano` y apuntarlo al host `postgres`,
-#  puerto 5432 (puerto interno de la red de Docker).
+#  Metabase (tablero equivalente al de Power BI) se conecta a la base por
+#  el host `postgres`, puerto 5432 (puerto interno de la red de Docker).
+#  Para agregar otro servicio basta con declararlo igual bajo `services:`.
 # =====================================================================
 name: torres_milano
 
@@ -62,9 +62,29 @@ services:
         condition: service_healthy
     networks: [torres_milano]
 
+  metabase:
+    # Metabase OSS, versión fija de la línea LTS (imagen multiarquitectura: amd64 y arm64).
+    image: metabase/metabase:v0.64.9.3
+    container_name: torres_milano_metabase
+    environment:
+      # Base de datos interna de Metabase (preguntas, tableros, usuarios) en H2,
+      # guardada en el volumen metabase_datos.
+      MB_DB_TYPE: h2
+      MB_DB_FILE: /metabase-data/metabase.db
+      MB_SITE_LOCALE: es
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - metabase_datos:/metabase-data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [torres_milano]
+
 volumes:
   pg_datos:
   pgadmin_datos:
+  metabase_datos:
 
 networks:
   torres_milano:

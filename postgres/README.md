@@ -1,12 +1,14 @@
-# PostgreSQL 18 + pgAdmin 4 · Torres de Milano
+# PostgreSQL 18 + pgAdmin 4 + Metabase · Torres de Milano
 
 Entorno local (Docker) donde se carga la bodega de datos del almacén: la constelación de 6 procesos
-(`dw`), las hojas resumen y los controles de la carga (`stg`) y, más adelante, las vistas de consumo (`mart`).
+(`dw`), las hojas resumen y los controles de la carga (`stg`) y las vistas de consumo (`mart`). Metabase
+muestra el tablero equivalente al de Power BI leyendo directamente esta base.
 
 | Servicio | Imagen | Dirección en este equipo | Dentro de la red de Docker |
 |---|---|---|---|
 | Base de datos | `postgres:18` | `127.0.0.1:5433` | `postgres:5432` |
 | pgAdmin 4 | `dpage/pgadmin4:9.19` | <http://127.0.0.1:5050> | `pgadmin:80` |
+| Metabase OSS | `metabase/metabase:v0.64.9.3` (amd64 y arm64) | <http://127.0.0.1:3000> | `metabase:3000` |
 
 ## Credenciales (demostración local, no son secretos)
 
@@ -15,6 +17,7 @@ Entorno local (Docker) donde se carga la bodega de datos del almacén: la conste
 | Base de datos | `torres_milano` |
 | Usuario / contraseña de PostgreSQL | `torres` / `torres` |
 | Usuario / contraseña de pgAdmin | `admin@torresmilano.com` / `torres` (pgAdmin corre en modo escritorio y no pide inicio de sesión) |
+| Usuario / contraseña de Metabase | `admin@torresmilano.com` / `torres2024` (administrador de demostración que crea `metabase/configurar_metabase.py`) |
 
 Son valores fijos para una demostración en un solo equipo: los puertos solo escuchan en `127.0.0.1`.
 **No use estas credenciales en un servidor compartido.** El servidor «Torres de Milano (PostgreSQL 18)»
@@ -33,7 +36,8 @@ export PGPORT=5432                          # para el ETL y para psql
 
 ## Reconstruir todo desde cero
 
-Desde la carpeta del proyecto (`Trabajo final/`). El paso 1 **borra** los datos de la base y de pgAdmin.
+Desde la carpeta del proyecto (`Trabajo final/`). El paso 1 **borra** los datos de la base, de pgAdmin y de Metabase
+(después se vuelve a configurar Metabase con la sección «Metabase»).
 
 ```bash
 # 1. Servidor vacío (borra los volúmenes anteriores) y arranque
@@ -76,10 +80,15 @@ tablas y las carga de nuevo dentro de la misma transacción.
 | `sql/02_dimensiones.sql` | Dimensiones conformadas y propias, con miembros −1 «No aplica» |
 | `sql/03_hechos.sql` | Las 6 tablas de hechos con su grano, FK, CHECK e índices |
 | `sql/04_staging_control.sql` | Hojas resumen de la fuente, bitácora de calidad y controles del ETL |
+| `sql/05_vistas_mart.sql` | Las 14 vistas de consumo del esquema `mart` (KPI, preguntas de negocio, drill-across, inventario, conciliación) |
+| `sql/06_consultas_analiticas.sql` | Consultas analíticas numeradas (Q01…) que responden PN-01 a PN-05, el objetivo 4 y la conciliación |
 | `sql/99_pruebas.sql` | Pruebas de aceptación; termina con error si alguna falla |
-| `DDL_modelo_dimensional_torres_milano.sql` | Lista de inclusión (`\ir`) de los scripts 01–04, en orden |
+| `DDL_modelo_dimensional_torres_milano.sql` | Lista de inclusión (`\ir`) de los scripts 01–05, en orden (modelo + vistas `mart`) |
 
-En pgAdmin (que no ejecuta `\ir`) se abren y ejecutan los scripts 01 a 04 en ese orden con la herramienta de consultas.
+La lista de inclusión crea el modelo y las vistas (01 a 05). `sql/06_consultas_analiticas.sql` no crea objetos:
+se ejecuta aparte, después de la carga del ETL (`psql -f sql/06_consultas_analiticas.sql`, o consulta por consulta en
+pgAdmin). En pgAdmin (que no ejecuta `\ir`) se abren y ejecutan los scripts 01 a 05 en ese orden con la herramienta de
+consultas.
 
 ## Carga alternativa con los CSV
 
@@ -95,7 +104,31 @@ orden del DDL. Con el modelo creado y las tablas vacías, se cargan dimensiones 
 … (stg_resumen_etapas, stg_resumen_torres, stg_bitacora_calidad, stg_control_etl)
 ```
 
-## Agregar otro servicio (por ejemplo Metabase)
+## Metabase (tablero equivalente al de Power BI)
+
+Metabase OSS corre en <http://127.0.0.1:3000> (solo en este equipo). Guarda sus preguntas, tableros y usuarios en
+una base H2 interna dentro del volumen `metabase_datos`, así que lo configurado se conserva al detener y volver a
+arrancar. Se conecta a la base con host `postgres`, puerto `5432` (red interna de Docker), base `torres_milano`,
+usuario `torres`, y sincroniza los esquemas `dw`, `stg` y `mart`.
+
+Credenciales de demostración local (no son secretos): `admin@torresmilano.com` / `torres2024`. Se pueden cambiar con
+las variables `TM_MB_EMAIL` y `TM_MB_PASSWORD` al ejecutar los scripts. **No las use en un servidor compartido.**
+
+Reconstruir los tableros (con PostgreSQL cargado, pasos 1–4 de arriba). Desde la carpeta del proyecto:
+
+```bash
+cd postgres && docker compose up -d && cd ..      # arranca también Metabase (tarda ~1 min la primera vez)
+python3 -I metabase/verificar_metabase.py           # antes de configurar: falla (Metabase vacío)
+python3 -I metabase/configurar_metabase.py          # administrador, conexión, colección, 67 preguntas y 9 tableros
+python3 -I metabase/verificar_metabase.py           # KPI del documento y tarjetas sin error: 0 fallidas
+```
+
+`configurar_metabase.py` es idempotente: si se vuelve a ejecutar actualiza las preguntas y los tableros por nombre,
+sin duplicarlos. Para empezar Metabase desde cero (borra solo su configuración, no los datos de PostgreSQL):
+`docker compose rm -sf metabase && docker volume rm torres_milano_metabase_datos && docker compose up -d metabase`.
+Qué responde cada tablero, cómo tomar las capturas y su índice: `metabase/README.md`.
+
+## Agregar otro servicio
 
 Se declara en `docker-compose.yml` bajo `services:`, en la red `torres_milano`, y se conecta a la base con
 host `postgres`, puerto `5432`, base `torres_milano`. Los volúmenes nuevos se agregan bajo `volumes:`.
@@ -105,6 +138,7 @@ host `postgres`, puerto `5432`, base `torres_milano`. Los volúmenes nuevos se a
 ```bash
 docker compose ps                 # estado de los servicios
 docker compose logs -f postgres   # registro de la base de datos
+docker compose logs -f metabase   # registro de Metabase
 docker compose stop               # detener sin borrar datos
 docker compose start              # volver a arrancar
 ```
