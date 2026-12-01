@@ -73,9 +73,16 @@ services:
       MB_DB_FILE: /metabase-data/metabase.db
       MB_SITE_LOCALE: es
     ports:
-      - "127.0.0.1:3000:3000"
+      # Puerto del equipo configurable; por defecto 3000 (ver README.md, sección «Puertos»).
+      - "127.0.0.1:${TM_MB_PUERTO:-3000}:3000"
     volumes:
       - metabase_datos:/metabase-data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:3000/api/health | grep -q ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
     depends_on:
       postgres:
         condition: service_healthy

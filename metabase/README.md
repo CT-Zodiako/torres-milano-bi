@@ -12,23 +12,37 @@ Requisitos: PostgreSQL cargado según `postgres/README.md` (modelo, ETL y `sql/9
 Desde la carpeta del proyecto (`Trabajo final/`):
 
 ```bash
-cd postgres && docker compose up -d && cd ..     # PostgreSQL, pgAdmin y Metabase (http://127.0.0.1:3000)
+cd postgres && docker compose up -d              # PostgreSQL, pgAdmin y Metabase (http://127.0.0.1:3000)
+docker compose exec -T postgres psql -U torres -d torres_milano -f /proyecto/metabase/rol_lectura_metabase.sql
+cd ..
 
 python3 -I metabase/verificar_metabase.py          # antes: falla (Metabase sin configurar)
 python3 -I metabase/configurar_metabase.py         # configuración idempotente por la API REST
-python3 -I metabase/verificar_metabase.py          # después: 43 correctas, 0 fallidas
+python3 -I metabase/verificar_metabase.py          # después: 82 correctas, 0 fallidas
 ```
 
-- `configurar_metabase.py` (solo biblioteca estándar): crea el administrador de demostración
-  (`admin@torresmilano.com` / `torres2024`, valores locales, no secretos), fija el formato regional (es; miles con
-  punto y decimales con coma), registra PostgreSQL (host `postgres`, puerto interno `5432`), sincroniza `dw`, `stg` y
+Si el puerto 3000 está ocupado: `TM_MB_PUERTO=3001 docker compose up -d` y `export TM_MB_PUERTO=3001` antes de los
+scripts (ver «Puertos» en `postgres/README.md`).
+
+- `rol_lectura_metabase.sql` (idempotente): crea el rol `torres_lectura` / `lectura2024` (demostración local, no
+  secreto) con `SELECT` sobre `dw`, `stg` y `mart` y privilegios por defecto para las tablas y vistas que `torres`
+  cree después. Metabase se conecta con ese rol, nunca con `torres`: un INSERT, UPDATE, DELETE o CREATE enviado desde
+  Metabase falla por permisos.
+- `configurar_metabase.py` (solo biblioteca estándar): espera a que Metabase responda en `/api/health` (máximo
+  180 s; si no, termina con un mensaje claro), crea el administrador de demostración (`admin@torresmilano.com` /
+  `torres2024`, valores locales, no secretos), fija el formato regional (es; miles con punto y decimales con coma),
+  registra PostgreSQL (host `postgres`, puerto interno `5432`, rol `torres_lectura`), sincroniza `dw`, `stg` y
   `mart`, y crea o actualiza por nombre la colección, las 67 preguntas y los 9 tableros. Se puede repetir sin
   duplicar nada.
 - `verificar_metabase.py` (prueba de aceptación): ejecuta las preguntas con `POST /api/card/:id/query` y comprueba
   las cifras del documento (D4) y del LEEME del PBIP; ejecuta cada tarjeta de cada tablero
-  (`POST /api/dashboard/:id/dashcard/:dc/card/:c/query`) y confirma que ninguna da error; y comprueba que el filtro
-  Año del Resumen ejecutivo está conectado (Año = 2024 da el costo de bajas 2024 de la tabla PN-05). Termina con
-  código 1 si algo falla.
+  (`POST /api/dashboard/:id/dashcard/:dc/card/:c/query`) y confirma que ninguna da error; comprueba que cada filtro
+  de cada tablero, en cada etiqueta a la que está conectado (también `v_etapa` y `v_torre` de la vista mart),
+  cambia al menos una de sus tarjetas; compara las cifras filtradas de las leyendas (Figuras 11, 12 y 16:
+  361.654.850; 49,4 %; 41,3 %; 35,2 %) con SQL independiente en PostgreSQL; revisa que los clics de detalle y el
+  filtro cruzado estén definidos en sus tarjetas; y prueba que Metabase usa `torres_lectura` y que un UPDATE
+  enviado por Metabase es rechazado por permisos. Para el SQL independiente usa `TM_PSQL`, un `psql` local con
+  `PGHOST`, o el `psql` del contenedor `torres_milano_postgres`. Termina con código 1 si algo falla.
 - `capturar_metabase.py` (Playwright, Chromium sin ventana, 1600 px de ancho): inicia sesión y guarda las capturas.
   Cada paso tiene un límite de 30 s, cada captura va en su propio `try/except` y antes de capturar espera a que todas
   las tarjetas terminen de cargar. Las secciones se pueden ejecutar solas:
@@ -105,6 +119,7 @@ conciliación 114 / 114, 4 / 4, 7 / 7 y diferencia 0.
 
 | Archivo | Contenido |
 |---|---|
+| `rol_lectura_metabase.sql` | Rol de solo lectura `torres_lectura` para la conexión de Metabase |
 | `configurar_metabase.py` | Configuración idempotente por la API REST (preguntas, tableros, filtros y clics) |
 | `verificar_metabase.py` | Prueba de aceptación contra la API de Metabase |
 | `capturar_metabase.py` | Capturas con Playwright |

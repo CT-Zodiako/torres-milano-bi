@@ -9,21 +9,35 @@ POST /api/card/:id/query y el de tarjetas de tablero) y comprueba:
   2. Que cada tarjeta de cada tablero de la colección se ejecuta sin error.
   3. Que los filtros de tablero están conectados: con Año = 2024 el costo de bajas
      del Resumen ejecutivo cambia y coincide con el costo 2024 de la tabla PN-05.
+  4. Que cada filtro de cada tablero, en cada etiqueta a la que está conectado (incluidas
+     las etiquetas propias de la vista mart, v_etapa y v_torre), cambia el resultado de al
+     menos una de sus tarjetas.
+  5. Que las cifras filtradas que citan las leyendas de metabase/README.md (361.654.850;
+     49,4 %; 41,3 %; 35,2 %) coinciden con SQL independiente ejecutado en PostgreSQL.
+  6. Que los clics de detalle (material → «Detalle de material») y el filtro cruzado
+     (proveedor) están definidos en las tarjetas esperadas.
+  7. Que Metabase se conecta con el rol de solo lectura torres_lectura y que una
+     modificación de datos (UPDATE) enviada por Metabase es rechazada.
 
 Solo usa la biblioteca estándar. Termina con código 1 si alguna comprobación falla.
 
     python3 -I metabase/verificar_metabase.py
 
-Variables opcionales: TM_MB_URL (http://127.0.0.1:3000), TM_MB_EMAIL, TM_MB_PASSWORD.
+Variables opcionales: TM_MB_URL (por defecto http://127.0.0.1:${TM_MB_PUERTO:-3000}),
+TM_MB_EMAIL, TM_MB_PASSWORD. El SQL independiente usa, en este orden: TM_PSQL (comando psql
+completo), un psql local si existe PGHOST, o el psql del contenedor torres_milano_postgres.
 """
 import json
 import os
+import shlex
+import shutil
+import subprocess
 import sys
 import urllib.error
 import urllib.request
 from decimal import Decimal
 
-URL = os.environ.get('TM_MB_URL', 'http://127.0.0.1:3000').rstrip('/')
+URL = os.environ.get('TM_MB_URL', f"http://127.0.0.1:{os.environ.get('TM_MB_PUERTO', '3000')}").rstrip('/')
 EMAIL = os.environ.get('TM_MB_EMAIL', 'admin@torresmilano.com')
 CLAVE = os.environ.get('TM_MB_PASSWORD', 'torres2024')
 COLECCION = 'Torres de Milano'
@@ -69,6 +83,56 @@ FILAS = [
     ('Calidad · Conciliación contra las hojas resumen', 'fuente', 'Resumen_Torres', 'conciliadas', '7 / 7'),
 ]
 
+NOMBRE_BD = 'Torres de Milano (PostgreSQL 18)'
+ROL_LECTURA = 'torres_lectura'
+# Modificación que no cambia ninguna fila (WHERE false): con el rol de escritura termina sin
+# error; con el de solo lectura debe fallar por permisos.
+DML_PRUEBA = ('WITH x AS (UPDATE stg.control_etl SET conforme = conforme WHERE false RETURNING 1) '
+              'SELECT count(*) AS filas FROM x')
+
+# Valor de prueba de cada filtro de tablero (por slug).
+VALOR_FILTRO = {'anio': '2024', 'etapa': 'Etapa 3', 'torre': 'Torre A', 'categoria': 'Acero y Refuerzo',
+                'proveedor': 'Construnorte', 'material': 'Planta eléctrica de emergencia 60kW'}
+
+
+def _sql_filtrado(hecho, where, expr='sum(f.valor_total)'):
+    return (f'SELECT {expr} FROM dw.{hecho} f JOIN dw.dim_fecha d USING (sk_fecha) '
+            f'JOIN dw.dim_ubicacion u USING (sk_ubicacion) JOIN dw.dim_proveedor p USING (sk_proveedor) WHERE {where}'
+            if hecho != 'fact_baja' else
+            f'SELECT {expr} FROM dw.{hecho} f JOIN dw.dim_fecha d USING (sk_fecha) '
+            f'JOIN dw.dim_ubicacion u USING (sk_ubicacion) WHERE {where}')
+
+
+def _sql_indice(where):
+    return (f"SELECT round(100 * ({_sql_filtrado('fact_mal_estado', where)}) / "
+            f"({_sql_filtrado('fact_recepcion', where)}), 1)")
+
+
+# Cifras filtradas citadas en las leyendas de metabase/README.md:
+# (leyenda, tablero, pregunta, columna, filtros, cifra de la leyenda, SQL independiente)
+LEYENDAS = [
+    ('Figura 11 · costo de bajas (2024, Etapa 3)', 'Resumen ejecutivo', 'KPI · Costo de bajas', 'costo_bajas',
+     {'anio': '2024', 'etapa': 'Etapa 3'}, Decimal('361654850'),
+     _sql_filtrado('fact_baja', "d.anio = 2024 AND u.etapa_constructiva = 'Etapa 3'")),
+    ('Figura 11 · índice de mal estado (2024, Etapa 3)', 'Resumen ejecutivo', 'KPI · Índice de mal estado (valor)',
+     'indice_mal_estado', {'anio': '2024', 'etapa': 'Etapa 3'}, Decimal('49.4'),
+     _sql_indice("d.anio = 2024 AND u.etapa_constructiva = 'Etapa 3'")),
+    ('Figura 12 · índice de mal estado (2023, Construnorte)', 'Abastecimiento y proveedores',
+     'KPI · Índice de mal estado (valor)', 'indice_mal_estado', {'anio': '2023', 'proveedor': 'Construnorte'},
+     Decimal('41.3'), _sql_indice("d.anio = 2023 AND p.nombre_proveedor = 'Construnorte'")),
+    ('Figura 16 · índice de mal estado (filtro cruzado Construnorte)', 'Abastecimiento y proveedores',
+     'KPI · Índice de mal estado (valor)', 'indice_mal_estado', {'proveedor': 'Construnorte'},
+     Decimal('35.2'), _sql_indice("p.nombre_proveedor = 'Construnorte'")),
+]
+
+# Clics definidos: (tablero, pregunta, tipo, filtro destino)
+CLICS = [
+    ('Abastecimiento y proveedores', 'PN-04 · Índice de mal estado por proveedor', 'crossfilter', 'proveedor'),
+    ('Abastecimiento y proveedores', 'PN-04 · Recibido vs. mal estado por material', 'link', 'material'),
+    ('Causas y materiales', 'PN-03 · Top 10 materiales por costo de bajas', 'link', 'material'),
+    ('Inventario', 'Inventario · Saldo al cierre por material', 'link', 'material'),
+]
+
 TABLEROS = [
     'Resumen ejecutivo',
     'Abastecimiento y proveedores',
@@ -102,6 +166,27 @@ def pedir(metodo, ruta, cuerpo=None, sesion=None):
     return json.loads(texto) if texto else None
 
 
+def comando_psql():
+    if os.environ.get('TM_PSQL'):
+        return shlex.split(os.environ['TM_PSQL'])
+    if shutil.which('psql') and os.environ.get('PGHOST'):
+        return ['psql']
+    return ['docker', 'exec', '-i', os.environ.get('TM_PG_CONTENEDOR', 'torres_milano_postgres'),
+            'psql', '-U', 'torres', '-d', 'torres_milano']
+
+
+def sql_independiente(consulta):
+    """Un valor escalar calculado directamente en PostgreSQL (sin pasar por Metabase)."""
+    try:
+        r = subprocess.run(comando_psql() + ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-c', consulta],
+                           capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise Fallo(f'no se pudo ejecutar psql: {e}') from None
+    if r.returncode != 0:
+        raise Fallo(f'psql terminó con código {r.returncode}: {r.stderr.strip()[:300]}')
+    return Decimal(r.stdout.strip())
+
+
 def filas(resultado):
     if resultado.get('status') != 'completed' or resultado.get('error'):
         raise Fallo(f"la consulta falló: {resultado.get('error') or resultado.get('status')}")
@@ -130,7 +215,8 @@ def main():
     def iniciar():
         estado['s'] = pedir('POST', '/api/session', {'username': EMAIL, 'password': CLAVE})['id']
         items = pedir('GET', '/api/collection', sesion=estado['s'])
-        col = [c for c in items if c.get('name') == COLECCION and not c.get('archived')]
+        col = [c for c in items if c.get('name') == COLECCION and not c.get('archived')
+               and c.get('personal_owner_id') is None]
         if not col:
             raise Fallo(f'no existe la colección «{COLECCION}»')
         estado['col'] = col[0]['id']
@@ -212,6 +298,133 @@ def main():
             raise Fallo(f'Año = 2024 → {filtrado}; se esperaba {esperado} (< total)')
         return f'Año = 2024 → costo de bajas {filtrado}'
     comprobar('Filtro Año conectado (Resumen ejecutivo)', filtro_anio)
+
+    # ---- 4. Cada filtro conectado cambia al menos una de sus tarjetas ----
+    tableros = {}
+
+    def tablero(nombre):
+        if nombre not in tableros:
+            if nombre not in estado['dash']:
+                raise Fallo(f'no existe el tablero «{nombre}»')
+            tableros[nombre] = pedir('GET', f"/api/dashboard/{estado['dash'][nombre]}", sesion=estado['s'])
+        return tableros[nombre]
+
+    def correr_dc(d, dc, filtros):
+        """Ejecuta una tarjeta del tablero con los filtros {slug: valor} y luego los deja vacíos."""
+        por_id = {p['id']: p for p in d['parameters']}
+        params = [{'id': m['parameter_id'], 'type': por_id[m['parameter_id']]['type'],
+                   'value': [filtros[por_id[m['parameter_id']]['slug']]], 'target': m['target']}
+                  for m in dc['parameter_mappings'] if por_id[m['parameter_id']]['slug'] in filtros]
+        if len({p['id'] for p in params}) != len(filtros):
+            raise Fallo(f"«{dc['card']['name']}» no está conectada a todos los filtros {sorted(filtros)}")
+        ruta = f"/api/dashboard/{d['id']}/dashcard/{dc['id']}/card/{dc['card_id']}/query"
+        r = pedir('POST', ruta, {'parameters': params}, estado['s'])
+        if params:  # Metabase recuerda el último valor usado: se vacía
+            pedir('POST', ruta, {'parameters': [dict(p, value=None) for p in params]}, estado['s'])
+        return filas(r)
+
+    def falla(mensaje):
+        raise Fallo(mensaje)
+
+    for nombre in TABLEROS:
+        try:
+            d = tablero(nombre)
+        except Fallo as e:
+            comprobar(f'Filtros de «{nombre}»', lambda e=e: falla(str(e)))
+            continue
+        por_id = {p['id']: p for p in d['parameters']}
+        grupos = {}
+        for dc in d['dashcards']:
+            for m in dc.get('parameter_mappings') or []:
+                clave = (por_id[m['parameter_id']]['slug'], m['target'][1][1])
+                grupos.setdefault(clave, []).append(dc)
+        for slug in [p['slug'] for p in d['parameters']]:
+            if not any(k[0] == slug for k in grupos):
+                comprobar(f'Filtro «{slug}» · {nombre}',
+                          lambda slug=slug: falla(f'el filtro {slug} no está conectado a ninguna tarjeta'))
+        for (slug, tag), candidatas in sorted(grupos.items()):
+            def f(d=d, slug=slug, candidatas=candidatas):
+                for dc in candidatas:
+                    base = correr_dc(d, dc, {})
+                    filtrado = correr_dc(d, dc, {slug: VALOR_FILTRO[slug]})
+                    if filtrado != base:
+                        return f"{slug} = {VALOR_FILTRO[slug]} cambia «{dc['card']['name']}» ({len(candidatas)} tarjetas conectadas)"
+                raise Fallo(f'{slug} = {VALOR_FILTRO[slug]} no cambia ninguna de sus {len(candidatas)} tarjetas')
+            comprobar(f'Filtro «{slug}» → etiqueta {tag} · {nombre}', f)
+
+    # ---- 5. Cifras filtradas de las leyendas frente a SQL independiente ----
+    for leyenda, nombre, pregunta, col, filtros, cifra, consulta in LEYENDAS:
+        def f(nombre=nombre, pregunta=pregunta, col=col, filtros=filtros, cifra=cifra, consulta=consulta):
+            d = tablero(nombre)
+            dc = [x for x in d['dashcards'] if x.get('card') and x['card'].get('name') == pregunta]
+            if not dc:
+                raise Fallo(f'«{pregunta}» no está en el tablero')
+            metabase = Decimal(str(correr_dc(d, dc[0], filtros)[0][col]))
+            postgres = sql_independiente(consulta)
+            if not (metabase == postgres == cifra):
+                raise Fallo(f'Metabase {metabase}, PostgreSQL {postgres}, leyenda {cifra}')
+            return f'Metabase = PostgreSQL = leyenda = {cifra}'
+        comprobar(f'Leyenda {leyenda}', f)
+
+    # ---- 6. Clics de detalle y filtro cruzado ----
+    for nombre, pregunta, tipo, destino in CLICS:
+        def f(nombre=nombre, pregunta=pregunta, tipo=tipo, destino=destino):
+            d = tablero(nombre)
+            dc = [x for x in d['dashcards'] if x.get('card') and x['card'].get('name') == pregunta]
+            if not dc:
+                raise Fallo(f'«{pregunta}» no está en el tablero')
+            vs = dc[0].get('visualization_settings') or {}
+            if tipo == 'crossfilter':
+                cb = vs.get('click_behavior') or {}
+                pid = [p['id'] for p in d['parameters'] if p['slug'] == destino]
+                if cb.get('type') != 'crossfilter' or not pid or pid[0] not in (cb.get('parameterMapping') or {}):
+                    raise Fallo(f'sin filtro cruzado hacia {destino}: {cb}')
+                return f'filtro cruzado → {destino}'
+            detalle = tablero('Detalle de material')
+            pid = [p['id'] for p in detalle['parameters'] if p['slug'] == destino]
+            cbs = [v.get('click_behavior') for k, v in (vs.get('column_settings') or {}).items()
+                   if 'nombre_material' in k and v.get('click_behavior')]
+            ok = [cb for cb in cbs if cb.get('type') == 'link' and cb.get('linkType') == 'dashboard'
+                  and cb.get('targetId') == detalle['id'] and pid and pid[0] in (cb.get('parameterMapping') or {})]
+            if not ok:
+                raise Fallo(f'sin clic hacia «Detalle de material» en nombre_material: {cbs}')
+            return f"clic en el material → tablero {detalle['id']} (filtro {destino})"
+        comprobar(f'Clic · {pregunta} ({nombre})', f)
+
+    # ---- 7. Rol de solo lectura ----
+    def bd_id():
+        bds = pedir('GET', '/api/database', sesion=estado['s'])
+        bds = bds.get('data', bds)
+        bd = [b for b in bds if b['name'] == NOMBRE_BD]
+        if not bd:
+            raise Fallo(f'no está registrada la base «{NOMBRE_BD}»')
+        return bd[0]
+
+    def rol_conexion():
+        usuario = (bd_id().get('details') or {}).get('user')
+        if usuario != ROL_LECTURA:
+            raise Fallo(f'Metabase se conecta como {usuario!r}, se esperaba {ROL_LECTURA!r}')
+        r = pedir('POST', '/api/dataset', {'database': bd_id()['id'], 'type': 'native',
+                                           'native': {'query': 'SELECT current_user AS usuario'}}, estado['s'])
+        actual = filas(r)[0]['usuario']
+        if actual != ROL_LECTURA:
+            raise Fallo(f'current_user = {actual}')
+        return f'usuario de conexión y current_user = {actual}'
+    comprobar('Metabase usa el rol de solo lectura', rol_conexion)
+
+    def dml_rechazado():
+        # Metabase responde el error de la consulta con estado "failed" (HTTP 202) o con HTTP 400.
+        try:
+            r = pedir('POST', '/api/dataset', {'database': bd_id()['id'], 'type': 'native',
+                                               'native': {'query': DML_PRUEBA}}, estado['s'])
+            estado_q, error = r.get('status'), str(r.get('error') or '')
+        except Fallo as e:
+            estado_q, error = 'HTTP 400', str(e)
+        if estado_q == 'completed' or 'permission denied' not in error:
+            raise Fallo(f'el UPDATE no fue rechazado por permisos (status {estado_q}, error {error[:200]!r})')
+        inicio = error.index('permission denied')
+        return f"rechazado ({estado_q}): {error[inicio:].split(chr(34))[0][:80]}"
+    comprobar('UPDATE enviado por Metabase es rechazado', dml_rechazado)
 
     return informe(resultados)
 

@@ -39,7 +39,7 @@ from playwright.sync_api import sync_playwright
 
 RAIZ = pathlib.Path(__file__).resolve().parent
 SALIDA = RAIZ / 'capturas'
-URL = os.environ.get('TM_MB_URL', 'http://127.0.0.1:3000').rstrip('/')
+URL = os.environ.get('TM_MB_URL', f"http://127.0.0.1:{os.environ.get('TM_MB_PUERTO', '3000')}").rstrip('/')
 EMAIL = os.environ.get('TM_MB_EMAIL', 'admin@torresmilano.com')
 CLAVE = os.environ.get('TM_MB_PASSWORD', 'torres2024')
 ANCHO, ALTO = 1600, 1000

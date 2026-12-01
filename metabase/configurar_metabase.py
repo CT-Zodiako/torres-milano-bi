@@ -4,8 +4,9 @@
 Por la API REST de Metabase:
   1. Configuración inicial con el administrador de demostración (si aún no existe).
   2. Formato de números en estilo español (miles con punto, decimales con coma).
-  3. Conexión a PostgreSQL (host `postgres`, puerto interno 5432) y sincronización
-     de los esquemas dw, stg y mart.
+  3. Conexión a PostgreSQL (host `postgres`, puerto interno 5432) con el rol de solo
+     lectura `torres_lectura` (metabase/rol_lectura_metabase.sql) y sincronización de
+     los esquemas dw, stg y mart.
   4. Colección «Torres de Milano» con preguntas SQL nativas (sobre dw, stg y mart)
      y los tableros equivalentes a las páginas del tablero de Power BI, con filtros
      de tablero conectados a las preguntas (filtros de campo) y clics de detalle.
@@ -15,9 +16,12 @@ por nombre dentro de la colección y se actualizan en lugar de duplicarse.
 
     python3 -I metabase/configurar_metabase.py
 
-Solo usa la biblioteca estándar. Variables opcionales: TM_MB_URL
-(http://127.0.0.1:3000), TM_MB_EMAIL, TM_MB_PASSWORD. Las credenciales son
-valores de demostración local (ver postgres/README.md), no secretos.
+Antes de empezar espera a que Metabase responda en /api/health (como máximo
+180 s); si no responde, termina con un mensaje claro y código 1.
+
+Solo usa la biblioteca estándar. Variables opcionales: TM_MB_URL (por defecto
+http://127.0.0.1:${TM_MB_PUERTO:-3000}), TM_MB_EMAIL, TM_MB_PASSWORD. Las credenciales
+son valores de demostración local (ver postgres/README.md), no secretos.
 """
 import json
 import os
@@ -27,12 +31,14 @@ import urllib.error
 import urllib.request
 import uuid
 
-URL = os.environ.get('TM_MB_URL', 'http://127.0.0.1:3000').rstrip('/')
+URL = os.environ.get('TM_MB_URL', f"http://127.0.0.1:{os.environ.get('TM_MB_PUERTO', '3000')}").rstrip('/')
 EMAIL = os.environ.get('TM_MB_EMAIL', 'admin@torresmilano.com')
 CLAVE = os.environ.get('TM_MB_PASSWORD', 'torres2024')
 NOMBRE_BD = 'Torres de Milano (PostgreSQL 18)'
+ROL_LECTURA, CLAVE_LECTURA = 'torres_lectura', 'lectura2024'   # demostración local (rol_lectura_metabase.sql)
 COLECCION = 'Torres de Milano'
 TIEMPO = 60
+ESPERA_ARRANQUE = 180   # segundos máximos esperando a que Metabase esté listo
 
 SESION = None
 
@@ -52,7 +58,27 @@ def api(metodo, ruta, cuerpo=None, sesion=True):
             texto = r.read().decode()
     except urllib.error.HTTPError as e:
         raise ErrorApi(f'{metodo} {ruta} → HTTP {e.code}: {e.read().decode()[:600]}') from None
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        motivo = getattr(e, 'reason', e)
+        raise ErrorApi(f'{metodo} {ruta} → Metabase no responde en {URL} ({motivo}). '
+                       '¿Está arriba? (cd postgres && docker compose up -d metabase; '
+                       'si usa otro puerto, defina TM_MB_PUERTO o TM_MB_URL)') from None
     return json.loads(texto) if texto else None
+
+
+def esperar_metabase():
+    """GET /api/health hasta {"status": "ok"}, con un límite de ESPERA_ARRANQUE segundos."""
+    limite, ultimo = time.time() + ESPERA_ARRANQUE, None
+    while time.time() < limite:
+        try:
+            if (api('GET', '/api/health', sesion=False) or {}).get('status') == 'ok':
+                paso(f'Metabase listo en {URL}')
+                return
+            ultimo = 'arrancando'
+        except ErrorApi as e:
+            ultimo = str(e)
+        time.sleep(3)
+    raise ErrorApi(f'Metabase no estuvo listo en {ESPERA_ARRANQUE} s. Último estado: {ultimo}')
 
 
 def paso(texto):
@@ -99,16 +125,21 @@ def base_datos():
     existentes = api('GET', '/api/database')
     existentes = existentes.get('data', existentes)
     bd = [d for d in existentes if d['name'] == NOMBRE_BD]
-    detalles = {'host': 'postgres', 'port': 5432, 'dbname': 'torres_milano', 'user': 'torres',
-                'password': 'torres', 'ssl': False, 'tunnel-enabled': False,
+    detalles = {'host': 'postgres', 'port': 5432, 'dbname': 'torres_milano', 'user': ROL_LECTURA,
+                'password': CLAVE_LECTURA, 'ssl': False, 'tunnel-enabled': False,
                 'schema-filters-type': 'inclusion', 'schema-filters-patterns': 'dw,stg,mart'}
-    if bd:
-        did = bd[0]['id']
-        paso(f'base de datos ya registrada (id {did}); se vuelve a sincronizar')
-    else:
-        paso('registrando PostgreSQL (postgres:5432, base torres_milano)')
-        did = api('POST', '/api/database', {'engine': 'postgres', 'name': NOMBRE_BD, 'details': detalles,
-                                             'is_full_sync': True, 'is_on_demand': False})['id']
+    try:
+        if bd:
+            did = bd[0]['id']
+            paso(f'base de datos ya registrada (id {did}); conexión con el rol {ROL_LECTURA} y nueva sincronización')
+            api('PUT', f'/api/database/{did}', {'details': detalles})
+        else:
+            paso(f'registrando PostgreSQL (postgres:5432, base torres_milano, rol {ROL_LECTURA})')
+            did = api('POST', '/api/database', {'engine': 'postgres', 'name': NOMBRE_BD, 'details': detalles,
+                                                 'is_full_sync': True, 'is_on_demand': False})['id']
+    except ErrorApi as e:
+        raise ErrorApi(f'{e}\n¿Se creó el rol {ROL_LECTURA}? (desde postgres/: docker compose exec -T postgres psql '
+                       '-U torres -d torres_milano -f /proyecto/metabase/rol_lectura_metabase.sql)') from None
     api('POST', f'/api/database/{did}/sync_schema')
     necesarios = {('dw', 'dim_fecha'), ('dw', 'fact_baja'), ('stg', 'control_etl'),
                   ('mart', 'v_conciliacion_resumen'), ('mart', 'v_pn02_mermas_ubicacion')}
@@ -1035,6 +1066,7 @@ def guardar_tableros(col, cards_ids, preguntas_def, existentes, proveedores_real
 
 
 def main():
+    esperar_metabase()
     iniciar_sesion()
     ajustes()
     db, tablas = base_datos()

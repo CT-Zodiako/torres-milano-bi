@@ -16,6 +16,7 @@ muestra el tablero equivalente al de Power BI leyendo directamente esta base.
 |---|---|
 | Base de datos | `torres_milano` |
 | Usuario / contraseña de PostgreSQL | `torres` / `torres` |
+| Rol de solo lectura (lo usa Metabase) | `torres_lectura` / `lectura2024` (lo crea `metabase/rol_lectura_metabase.sql`) |
 | Usuario / contraseña de pgAdmin | `admin@torresmilano.com` / `torres` (pgAdmin corre en modo escritorio y no pide inicio de sesión) |
 | Usuario / contraseña de Metabase | `admin@torresmilano.com` / `torres2024` (administrador de demostración que crea `metabase/configurar_metabase.py`) |
 
@@ -33,6 +34,16 @@ Para usar otro puerto (por ejemplo 5432 en un equipo donde esté libre):
 TM_PG_PUERTO=5432 docker compose up -d     # PowerShell: $env:TM_PG_PUERTO=5432; docker compose up -d
 export PGPORT=5432                          # para el ETL y para psql
 ```
+
+Metabase se publica por defecto en el puerto **3000**. Si está ocupado (por ejemplo, otra aplicación web local),
+elija otro con `TM_MB_PUERTO`; los scripts de `metabase/` leen la misma variable (o una URL completa en `TM_MB_URL`):
+
+```bash
+TM_MB_PUERTO=3001 docker compose up -d     # PowerShell: $env:TM_MB_PUERTO=3001; docker compose up -d
+export TM_MB_PUERTO=3001                    # para configurar_metabase.py, verificar_metabase.py y capturar_metabase.py
+```
+
+(`lsof -i :3000` en macOS o Linux, o `netstat -ano | findstr :3000` en Windows, muestra quién usa el puerto.)
 
 ## Reconstruir todo desde cero
 
@@ -106,10 +117,12 @@ orden del DDL. Con el modelo creado y las tablas vacías, se cargan dimensiones 
 
 ## Metabase (tablero equivalente al de Power BI)
 
-Metabase OSS corre en <http://127.0.0.1:3000> (solo en este equipo). Guarda sus preguntas, tableros y usuarios en
-una base H2 interna dentro del volumen `metabase_datos`, así que lo configurado se conserva al detener y volver a
-arrancar. Se conecta a la base con host `postgres`, puerto `5432` (red interna de Docker), base `torres_milano`,
-usuario `torres`, y sincroniza los esquemas `dw`, `stg` y `mart`.
+Metabase OSS corre en <http://127.0.0.1:3000> (solo en este equipo; puerto configurable con `TM_MB_PUERTO`, ver
+«Puertos»). Guarda sus preguntas, tableros y usuarios en una base H2 interna dentro del volumen `metabase_datos`,
+así que lo configurado se conserva al detener y volver a arrancar. `docker compose ps` lo muestra `healthy` cuando
+`/api/health` responde. Se conecta a la base con host `postgres`, puerto `5432` (red interna de Docker), base
+`torres_milano` y el **rol de solo lectura** `torres_lectura` (no con `torres`): puede leer `dw`, `stg` y `mart`,
+pero cualquier INSERT, UPDATE, DELETE o CREATE enviado desde Metabase falla por permisos.
 
 Credenciales de demostración local (no son secretos): `admin@torresmilano.com` / `torres2024`. Se pueden cambiar con
 las variables `TM_MB_EMAIL` y `TM_MB_PASSWORD` al ejecutar los scripts. **No las use en un servidor compartido.**
@@ -117,10 +130,13 @@ las variables `TM_MB_EMAIL` y `TM_MB_PASSWORD` al ejecutar los scripts. **No las
 Reconstruir los tableros (con PostgreSQL cargado, pasos 1–4 de arriba). Desde la carpeta del proyecto:
 
 ```bash
-cd postgres && docker compose up -d && cd ..      # arranca también Metabase (tarda ~1 min la primera vez)
+cd postgres && docker compose up -d               # arranca también Metabase (tarda ~1 min la primera vez)
+# rol de solo lectura para Metabase (idempotente; después del modelo 01–05)
+docker compose exec -T postgres psql -U torres -d torres_milano -f /proyecto/metabase/rol_lectura_metabase.sql
+cd ..
 python3 -I metabase/verificar_metabase.py           # antes de configurar: falla (Metabase vacío)
-python3 -I metabase/configurar_metabase.py          # administrador, conexión, colección, 67 preguntas y 9 tableros
-python3 -I metabase/verificar_metabase.py           # KPI del documento y tarjetas sin error: 0 fallidas
+python3 -I metabase/configurar_metabase.py          # espera a Metabase; administrador, conexión, 67 preguntas y 9 tableros
+python3 -I metabase/verificar_metabase.py           # KPI, filtros, leyendas, clics y rol de solo lectura: 0 fallidas
 ```
 
 `configurar_metabase.py` es idempotente: si se vuelve a ejecutar actualiza las preguntas y los tableros por nombre,
