@@ -1,0 +1,179 @@
+SET
+CREATE TABLE
+INSERT 0 7
+INSERT 0 1
+DO
+INSERT 0 6
+CREATE VIEW
+INSERT 0 11
+INSERT 0 6
+SELECT 1203
+INSERT 0 12
+INSERT 0 16
+INSERT 0 14
+INSERT 0 22
+
+== Conciliación recalculada en SQL (por fuente y medida) ==
+     fuente     |          medida           | llaves | llaves_con_diferencia | suma_abs_diferencia 
+----------------+---------------------------+--------+-----------------------+---------------------
+ Kardex_Resumen | Alerta_Stock              |    114 |                     0 |                   0
+ Kardex_Resumen | Saldo_Actual              |    114 |                     0 |                0.00
+ Kardex_Resumen | Total_Bajas               |    114 |                     0 |                0.00
+ Kardex_Resumen | Total_Entradas            |    114 |                     0 |                0.00
+ Kardex_Resumen | Total_MalEstado           |    114 |                     0 |                0.00
+ Kardex_Resumen | Total_Salidas             |    114 |                     0 |                0.00
+ Kardex_Resumen | Valor_Bajas               |    114 |                     0 |                0.00
+ Kardex_Resumen | Valor_Entradas            |    114 |                     0 |                0.00
+ Kardex_Resumen | Valor_Inventario_Estimado |    114 |                     0 |                0.00
+ Kardex_Resumen | Valor_Salidas             |    114 |                     0 |                0.00
+ Resumen_Etapas | No_Movs_Bajas             |      4 |                     0 |                   0
+ Resumen_Etapas | No_Movs_Entradas          |      4 |                     0 |                   0
+ Resumen_Etapas | No_Movs_Salidas           |      4 |                     0 |                   0
+ Resumen_Etapas | Valor_Bajas               |      4 |                     0 |                0.00
+ Resumen_Etapas | Valor_Entradas            |      4 |                     0 |                0.00
+ Resumen_Etapas | Valor_Neto_Consumido      |      4 |                     0 |                0.00
+ Resumen_Etapas | Valor_Salidas             |      4 |                     0 |                0.00
+ Resumen_Torres | No_Bajas                  |      7 |                     0 |                   0
+ Resumen_Torres | No_Salidas                |      7 |                     0 |                   0
+ Resumen_Torres | Valor_Bajas               |      7 |                     0 |                0.00
+ Resumen_Torres | Valor_Salidas             |      7 |                     0 |                0.00
+ Resumen_Torres | Valor_Total_Consumo       |      7 |                     0 |                0.00
+(22 rows)
+
+== Pruebas ==
+  n  |      grupo      |                                      prueba                                       |    esperado    |    obtenido    | resultado 
+-----+-----------------+-----------------------------------------------------------------------------------+----------------+----------------+-----------
+   1 | 1. Conteo       | fact_recepcion (líneas de entrada)                                                |           3800 |           3800 | ✔
+   2 | 1. Conteo       | fact_consumo_obra (líneas de salida)                                              |          14500 |          14500 | ✔
+   3 | 1. Conteo       | fact_baja (líneas de baja)                                                        |           1000 |           1000 | ✔
+   4 | 1. Conteo       | fact_mal_estado (líneas de mal estado)                                            |            700 |            700 | ✔
+   5 | 1. Conteo       | fact_inventario_mensual (material × mes)                                          |           4560 |           4560 | ✔
+   6 | 1. Conteo       | fact_residuo_rcd (líneas que generan residuo)                                     |            927 |            927 | ✔
+   7 | 1. Conteo       | fact_residuo_rcd = bajas con residuo físico + mal estado no recuperado            |            927 |            927 | ✔
+   8 | 2. Integridad   | Llaves foráneas declaradas en las 6 tablas de hechos                              |             31 |             31 | ✔
+   9 | 2. Integridad   | fact_baja.sk_calidad sin pareja en dim_calidad                                    |              0 |              0 | ✔
+  10 | 2. Integridad   | fact_baja.sk_causa sin pareja en dim_causa                                        |              0 |              0 | ✔
+  11 | 2. Integridad   | fact_baja.sk_fecha sin pareja en dim_fecha                                        |              0 |              0 | ✔
+  12 | 2. Integridad   | fact_baja.sk_material sin pareja en dim_material                                  |              0 |              0 | ✔
+  13 | 2. Integridad   | fact_baja.sk_ubicacion sin pareja en dim_ubicacion                                |              0 |              0 | ✔
+  14 | 2. Integridad   | fact_consumo_obra.sk_calidad sin pareja en dim_calidad                            |              0 |              0 | ✔
+  15 | 2. Integridad   | fact_consumo_obra.sk_fecha sin pareja en dim_fecha                                |              0 |              0 | ✔
+  16 | 2. Integridad   | fact_consumo_obra.sk_material sin pareja en dim_material                          |              0 |              0 | ✔
+  17 | 2. Integridad   | fact_consumo_obra.sk_ubicacion sin pareja en dim_ubicacion                        |              0 |              0 | ✔
+  18 | 2. Integridad   | fact_inventario_mensual.sk_fecha sin pareja en dim_fecha                          |              0 |              0 | ✔
+  19 | 2. Integridad   | fact_inventario_mensual.sk_material sin pareja en dim_material                    |              0 |              0 | ✔
+  20 | 2. Integridad   | fact_mal_estado.sk_accion_mal_estado sin pareja en dim_accion_mal_estado          |              0 |              0 | ✔
+  21 | 2. Integridad   | fact_mal_estado.sk_calidad sin pareja en dim_calidad                              |              0 |              0 | ✔
+  22 | 2. Integridad   | fact_mal_estado.sk_causa sin pareja en dim_causa                                  |              0 |              0 | ✔
+  23 | 2. Integridad   | fact_mal_estado.sk_fecha sin pareja en dim_fecha                                  |              0 |              0 | ✔
+  24 | 2. Integridad   | fact_mal_estado.sk_material sin pareja en dim_material                            |              0 |              0 | ✔
+  25 | 2. Integridad   | fact_mal_estado.sk_proveedor sin pareja en dim_proveedor                          |              0 |              0 | ✔
+  26 | 2. Integridad   | fact_mal_estado.sk_ubicacion sin pareja en dim_ubicacion                          |              0 |              0 | ✔
+  27 | 2. Integridad   | fact_recepcion.sk_calidad sin pareja en dim_calidad                               |              0 |              0 | ✔
+  28 | 2. Integridad   | fact_recepcion.sk_estado_recepcion sin pareja en dim_estado_recepcion             |              0 |              0 | ✔
+  29 | 2. Integridad   | fact_recepcion.sk_fecha sin pareja en dim_fecha                                   |              0 |              0 | ✔
+  30 | 2. Integridad   | fact_recepcion.sk_material sin pareja en dim_material                             |              0 |              0 | ✔
+  31 | 2. Integridad   | fact_recepcion.sk_proveedor sin pareja en dim_proveedor                           |              0 |              0 | ✔
+  32 | 2. Integridad   | fact_recepcion.sk_ubicacion sin pareja en dim_ubicacion                           |              0 |              0 | ✔
+  33 | 2. Integridad   | fact_residuo_rcd.sk_accion_mal_estado sin pareja en dim_accion_mal_estado         |              0 |              0 | ✔
+  34 | 2. Integridad   | fact_residuo_rcd.sk_calidad sin pareja en dim_calidad                             |              0 |              0 | ✔
+  35 | 2. Integridad   | fact_residuo_rcd.sk_causa sin pareja en dim_causa                                 |              0 |              0 | ✔
+  36 | 2. Integridad   | fact_residuo_rcd.sk_fecha sin pareja en dim_fecha                                 |              0 |              0 | ✔
+  37 | 2. Integridad   | fact_residuo_rcd.sk_material sin pareja en dim_material                           |              0 |              0 | ✔
+  38 | 2. Integridad   | fact_residuo_rcd.sk_proveedor sin pareja en dim_proveedor                         |              0 |              0 | ✔
+  39 | 2. Integridad   | fact_residuo_rcd.sk_ubicacion sin pareja en dim_ubicacion                         |              0 |              0 | ✔
+  40 | 3. Grano        | fact_recepcion: id_entrada único                                                  |              0 |              0 | ✔
+  41 | 3. Grano        | fact_consumo_obra: id_salida único                                                |              0 |              0 | ✔
+  42 | 3. Grano        | fact_baja: id_baja único                                                          |              0 |              0 | ✔
+  43 | 3. Grano        | fact_mal_estado: id_mal_estado único                                              |              0 |              0 | ✔
+  44 | 3. Grano        | fact_inventario_mensual: (material, mes) único                                    |              0 |              0 | ✔
+  45 | 3. Grano        | fact_residuo_rcd: id_movimiento_origen único                                      |              0 |              0 | ✔
+  46 | 4. KPI D4       | Movimientos totales                                                               |          20000 |          20000 | ✔
+  47 | 4. KPI D4       | Costo Bajas ($)                                                                   |     1099574450 |  1099574450.00 | ✔
+  48 | 4. KPI D4       | % Mermas = costo bajas / valor salidas (%, 1 decimal)                             |            5.7 |            5.7 | ✔
+  49 | 4. KPI D4       | Valor Mal Estado ($)                                                              |     4930346924 |  4930346924.00 | ✔
+  50 | 4. KPI D4       | Índice de mal estado = valor mal estado / valor entradas (%, 1 decimal)           |           22.1 |           22.1 | ✔
+  51 | 4. KPI D4       | % Bajas Origen Almacén (%, 1 decimal)                                             |           80.6 |           80.6 | ✔
+  52 | 4. KPI D4       | Toneladas RCD (t, 1 decimal)                                                      |          741.1 |          741.1 | ✔
+  53 | 4. KPI D4       | peso_kg = cantidad × dim_material.peso_kg_unidad (filas distintas)                |              0 |              0 | ✔
+  54 | 4. KPI D4       | % Confianza Alta sobre todos los movimientos (%, 1 decimal)                       |           89.5 |           89.5 | ✔
+  55 | 4. KPI D4       | Registros con cantidad atípica                                                    |           1343 |           1343 | ✔
+  56 | 4. KPI D4       | Registros con factura no trazable                                                 |            698 |            698 | ✔
+  57 | 5. Inventario   | Meses del snapshot (2021-07 a 2024-10)                                            |             40 |             40 | ✔
+  58 | 5. Inventario   | Meses con movimientos                                                             |             32 |             32 | ✔
+  59 | 5. Inventario   | saldo_final ≠ saldo_inicial + entradas − salidas − bajas                          |              0 |              0 | ✔
+  60 | 5. Inventario   | saldo_inicial ≠ saldo_final del mes anterior                                      |              0 |              0 | ✔
+  61 | 5. Inventario   | Filas marcadas saldo_inicial_no_registrado (la fuente no trae saldo inicial)      |           4560 |           4560 | ✔
+  62 | 5. Inventario   | saldo_negativo coincide con saldo_final < 0 (filas distintas)                     |              0 |              0 | ✔
+  63 | 6. Conciliación | Kardex_Resumen: pares (llave, medida) comparados                                  |           1140 |           1140 | ✔
+  64 | 6. Conciliación | Resumen_Etapas: pares (llave, medida) comparados                                  |             28 |             28 | ✔
+  65 | 6. Conciliación | Resumen_Torres: pares (llave, medida) comparados                                  |             35 |             35 | ✔
+  66 | 6. Conciliación | Kardex_Resumen: pares registrados por el ETL en stg.control_etl                   |           1140 |           1140 | ✔
+  67 | 6. Conciliación | Resumen_Etapas: pares registrados por el ETL en stg.control_etl                   |             28 |             28 | ✔
+  68 | 6. Conciliación | Resumen_Torres: pares registrados por el ETL en stg.control_etl                   |             35 |             35 | ✔
+  69 | 6. Conciliación | Kardex_Resumen: pares con diferencia (SQL = ETL)                                  |              0 |              0 | ✔
+  70 | 6. Conciliación | Resumen_Etapas: pares con diferencia (SQL = ETL)                                  |              0 |              0 | ✔
+  71 | 6. Conciliación | Resumen_Torres: pares con diferencia (SQL = ETL)                                  |              0 |              0 | ✔
+  72 | 6. Conciliación | Kardex_Resumen: suma de |diferencias|                                             |              0 |           0.00 | ✔
+  73 | 6. Conciliación | Resumen_Etapas: suma de |diferencias|                                             |              0 |           0.00 | ✔
+  74 | 6. Conciliación | Resumen_Torres: suma de |diferencias|                                             |              0 |           0.00 | ✔
+  75 | 7. Vistas       | Vistas en el esquema mart                                                         |             14 |             14 | ✔
+  76 | 7. Vistas       | Vistas de mart sin COMMENT                                                        |              0 |              0 | ✔
+  77 | 7. Vistas       | v_kpi_d4: 1 fila                                                                  |              1 |              1 | ✔
+  78 | 7. Vistas       | v_calidad_proceso: 4 procesos + total                                             |              5 |              5 | ✔
+  79 | 7. Vistas       | v_pn01_desperdicio_anual: 4 años                                                  |              4 |              4 | ✔
+  80 | 7. Vistas       | v_pn02_mermas_ubicacion: etapa × torre/zona                                       |              8 |              8 | ✔
+  81 | 7. Vistas       | v_pn03_pareto_causas: 7 motivos de baja                                           |              7 |              7 | ✔
+  82 | 7. Vistas       | v_pn03_bajas_material: materiales con bajas                                       |            114 |            114 | ✔
+  83 | 7. Vistas       | v_pn04_calidad_proveedor: 7 proveedores                                           |              7 |              7 | ✔
+  84 | 7. Vistas       | v_drill_recepcion_mal_estado: pares proveedor × material de entradas o mal estado |            490 |            490 | ✔
+  85 | 7. Vistas       | v_pn05_bajas_mensual: meses 2021-07 a 2024-10                                     |             40 |             40 | ✔
+  86 | 7. Vistas       | v_obj4_residuos_rcd: líneas de residuo agregadas                                  |            927 |            927 | ✔
+  87 | 7. Vistas       | v_inventario_mensual: 40 meses                                                    |             40 |             40 | ✔
+  88 | 7. Vistas       | v_inventario_cierre_material: 114 materiales                                      |            114 |            114 | ✔
+  89 | 7. Vistas       | v_conciliacion_detalle: 1.140 + 28 + 35 pares                                     |           1203 |           1203 | ✔
+  90 | 7. Vistas       | v_conciliacion_resumen: 3 hojas resumen                                           |              3 |              3 | ✔
+  91 | 8. KPI vista    | Movimientos totales                                                               |          20000 |          20000 | ✔
+  92 | 8. KPI vista    | Líneas de recepción                                                               |           3800 |           3800 | ✔
+  93 | 8. KPI vista    | Líneas de consumo en obra                                                         |          14500 |          14500 | ✔
+  94 | 8. KPI vista    | Líneas de baja                                                                    |           1000 |           1000 | ✔
+  95 | 8. KPI vista    | Líneas de mal estado                                                              |            700 |            700 | ✔
+  96 | 8. KPI vista    | Costo Bajas ($)                                                                   |     1099574450 |  1099574450.00 | ✔
+  97 | 8. KPI vista    | % Mermas                                                                          |            5.7 |            5.7 | ✔
+  98 | 8. KPI vista    | Valor Mal Estado ($)                                                              |     4930346924 |  4930346924.00 | ✔
+  99 | 8. KPI vista    | Índice de mal estado (%)                                                          |           22.1 |           22.1 | ✔
+ 100 | 8. KPI vista    | % Bajas Origen Almacén                                                            |           80.6 |           80.6 | ✔
+ 101 | 8. KPI vista    | Toneladas RCD (t)                                                                 |          741.1 |          741.1 | ✔
+ 102 | 8. KPI vista    | % Confianza Alta                                                                  |           89.5 |           89.5 | ✔
+ 103 | 8. KPI vista    | Registros con cantidad atípica                                                    |           1343 |           1343 | ✔
+ 104 | 8. KPI vista    | Registros con factura no trazable                                                 |            698 |            698 | ✔
+ 105 | 9. Vistas PN    | PN-01: costo de bajas de los 4 años ($)                                           |     1099574450 |  1099574450.00 | ✔
+ 106 | 9. Vistas PN    | PN-01: costo total del desperdicio (M$)                                           |         2596.2 |         2596.2 | ✔
+ 107 | 9. Vistas PN    | PN-01: meses con movimientos (6 + 8 + 12 + 6)                                     |             32 |             32 | ✔
+ 108 | 9. Vistas PN    | PN-01: promedio mensual de bajas 2024 (M$)                                        |           67.4 |           67.4 | ✔
+ 109 | 9. Vistas PN    | PN-02: costo de bajas por ubicación = costo total ($)                             |     1099574450 |  1099574450.00 | ✔
+ 110 | 9. Vistas PN    | PN-02: valor de salidas por ubicación = valor total ($)                           | 19235416493.00 | 19235416493.00 | ✔
+ 111 | 9. Vistas PN    | PN-02: % mermas de la Zona común (3 etapas)                                       |           38.4 |           38.4 | ✔
+ 112 | 9. Vistas PN    | PN-03: % acumulado del último motivo del Pareto                                   |            100 |          100.0 | ✔
+ 113 | 9. Vistas PN    | PN-03: top 5 materiales por costo de bajas (M$; exacto 721,32)                    |          721.3 |          721.3 | ✔
+ 114 | 9. Vistas PN    | PN-04: valor mal estado de los 7 proveedores ($)                                  |     4930346924 |  4930346924.00 | ✔
+ 115 | 9. Vistas PN    | PN-04: índice de mal estado por valor de Construnorte (%)                         |           35.2 |           35.2 | ✔
+ 116 | 9. Vistas PN    | PN-04: devolución efectiva del total (%)                                          |           12.4 |           12.4 | ✔
+ 117 | 9. Vistas PN    | Drill-across recepción × mal estado: valor recibido ($)                           | 22260943735.00 | 22260943735.00 | ✔
+ 118 | 9. Vistas PN    | Drill-across recepción × mal estado: valor mal estado ($)                         |     4930346924 |  4930346924.00 | ✔
+ 119 | 9. Vistas PN    | PN-05: costo mensual de bajas = costo total ($)                                   |     1099574450 |  1099574450.00 | ✔
+ 120 | 9. Vistas PN    | PN-05: mes pico 2024-09 (M$)                                                      |          121.1 |          121.1 | ✔
+ 121 | 9. Vistas PN    | Objetivo 4: toneladas RCD de bajas (t)                                            |          466.9 |          466.9 | ✔
+ 122 | 9. Vistas PN    | Objetivo 4: toneladas RCD de mal estado no recuperado (t)                         |          274.2 |          274.2 | ✔
+ 123 | 9. Vistas PN    | Inventario: material-mes con saldo negativo                                       |           1319 |           1319 | ✔
+ 124 | 9. Vistas PN    | Inventario: materiales con algún mes en saldo negativo                            |            100 |            100 | ✔
+ 125 | 9. Vistas PN    | Conciliación: pares con diferencia en las 3 hojas                                 |              0 |              0 | ✔
+ 126 | 9. Vistas PN    | Conciliación: suma de |diferencias| en las 3 hojas                                |              0 |           0.00 | ✔
+(126 rows)
+
+ pruebas | conformes | fallidas 
+---------+-----------+----------
+     126 |       126 |        0
+(1 row)
+
+DO

@@ -1,0 +1,262 @@
+ esquema |          tabla          |   tipo    | filas 
+---------+-------------------------+-----------+-------
+ dw      | fact_baja               | hecho     |  1000
+ dw      | fact_consumo_obra       | hecho     | 14500
+ dw      | fact_inventario_mensual | hecho     |  4560
+ dw      | fact_mal_estado         | hecho     |   700
+ dw      | fact_recepcion          | hecho     |  3800
+ dw      | fact_residuo_rcd        | hecho     |   927
+ dw      | dim_accion_mal_estado   | dimensión |     7
+ dw      | dim_calidad             | dimensión |    32
+ dw      | dim_causa               | dimensión |    13
+ dw      | dim_estado_recepcion    | dimensión |     2
+ dw      | dim_fecha               | dimensión |  1461
+ dw      | dim_material            | dimensión |   115
+ dw      | dim_proveedor           | dimensión |     8
+ dw      | dim_ubicacion           | dimensión |    62
+ stg     | bitacora_calidad        | control   |    77
+ stg     | control_etl             | control   |  1271
+ stg     | kardex_resumen          | control   |   114
+ stg     | resumen_etapas          | control   |     4
+ stg     | resumen_torres          | control   |     7
+(19 rows)
+
+          hecho          |    llave_foranea     |       dimension       | huerfanos 
+-------------------------+----------------------+-----------------------+-----------
+ fact_baja               | sk_calidad           | dim_calidad           |         0
+ fact_baja               | sk_causa             | dim_causa             |         0
+ fact_baja               | sk_fecha             | dim_fecha             |         0
+ fact_baja               | sk_material          | dim_material          |         0
+ fact_baja               | sk_ubicacion         | dim_ubicacion         |         0
+ fact_consumo_obra       | sk_calidad           | dim_calidad           |         0
+ fact_consumo_obra       | sk_fecha             | dim_fecha             |         0
+ fact_consumo_obra       | sk_material          | dim_material          |         0
+ fact_consumo_obra       | sk_ubicacion         | dim_ubicacion         |         0
+ fact_inventario_mensual | sk_fecha             | dim_fecha             |         0
+ fact_inventario_mensual | sk_material          | dim_material          |         0
+ fact_mal_estado         | sk_accion_mal_estado | dim_accion_mal_estado |         0
+ fact_mal_estado         | sk_calidad           | dim_calidad           |         0
+ fact_mal_estado         | sk_causa             | dim_causa             |         0
+ fact_mal_estado         | sk_fecha             | dim_fecha             |         0
+ fact_mal_estado         | sk_material          | dim_material          |         0
+ fact_mal_estado         | sk_proveedor         | dim_proveedor         |         0
+ fact_mal_estado         | sk_ubicacion         | dim_ubicacion         |         0
+ fact_recepcion          | sk_calidad           | dim_calidad           |         0
+ fact_recepcion          | sk_estado_recepcion  | dim_estado_recepcion  |         0
+ fact_recepcion          | sk_fecha             | dim_fecha             |         0
+ fact_recepcion          | sk_material          | dim_material          |         0
+ fact_recepcion          | sk_proveedor         | dim_proveedor         |         0
+ fact_recepcion          | sk_ubicacion         | dim_ubicacion         |         0
+ fact_residuo_rcd        | sk_accion_mal_estado | dim_accion_mal_estado |         0
+ fact_residuo_rcd        | sk_calidad           | dim_calidad           |         0
+ fact_residuo_rcd        | sk_causa             | dim_causa             |         0
+ fact_residuo_rcd        | sk_fecha             | dim_fecha             |         0
+ fact_residuo_rcd        | sk_material          | dim_material          |         0
+ fact_residuo_rcd        | sk_proveedor         | dim_proveedor         |         0
+ fact_residuo_rcd        | sk_ubicacion         | dim_ubicacion         |         0
+(31 rows)
+
+          hecho          |        grano         | filas | llaves_distintas | repetidas 
+-------------------------+----------------------+-------+------------------+-----------
+ fact_recepcion          | id_entrada           |  3800 |             3800 |         0
+ fact_consumo_obra       | id_salida            | 14500 |            14500 |         0
+ fact_baja               | id_baja              |  1000 |             1000 |         0
+ fact_mal_estado         | id_mal_estado        |   700 |              700 |         0
+ fact_inventario_mensual | (material, mes)      |  4560 |             4560 |         0
+ fact_residuo_rcd        | id_movimiento_origen |   927 |              927 |         0
+(6 rows)
+
+                          kpi                           |   calculado   | documento  |  estado  
+--------------------------------------------------------+---------------+------------+----------
+ Movimientos (recepción + consumo + bajas + mal estado) |         20000 |      20000 | coincide
+ Costo de bajas ($)                                     | 1099574450.00 | 1099574450 | coincide
+ % de mermas (bajas / salidas)                          |           5.7 |        5.7 | coincide
+ Valor en mal estado ($)                                | 4930346924.00 | 4930346924 | coincide
+ Índice de mal estado por valor (%)                     |          22.1 |       22.1 | coincide
+ % del costo de bajas con origen almacén                |          80.6 |       80.6 | coincide
+ Toneladas de RCD estimadas (t)                         |         741.1 |      741.1 | coincide
+ % de registros con confianza Alta                      |          89.5 |       89.5 | coincide
+ Registros con cantidad atípica                         |          1343 |       1343 | coincide
+ Registros con factura no trazable                      |           698 |        698 | coincide
+(10 rows)
+
+ anio  | meses_activos | bajas_m | pct_mermas | mal_estado_no_recuperado_m | desperdicio_total_m | promedio_mensual_bajas_m | indice_mal_estado_pct 
+-------+---------------+---------+------------+----------------------------+---------------------+--------------------------+-----------------------
+ 2021  |             6 |    95.8 |       4.00 |                       62.0 |               157.8 |                     16.0 |                  6.37
+ 2022  |             8 |   224.2 |       5.85 |                      474.7 |               698.9 |                     28.0 |                 22.92
+ 2023  |            12 |   375.3 |       5.86 |                      791.3 |              1166.6 |                     31.3 |                 25.85
+ 2024  |             6 |   404.3 |       6.12 |                      168.5 |               572.9 |                     67.4 |                 42.80
+ Total |            32 |  1099.6 |       5.72 |                     1496.6 |              2596.2 |                     34.4 |                 22.15
+(5 rows)
+
+ torre_zona | salidas_m | bajas_m | pct_mermas | pct_del_costo_bajas 
+------------+-----------+---------+------------+---------------------
+ Zona común |    1122.1 |   430.3 |       38.4 |                39.1
+ Torre D    |    3248.8 |   287.7 |        8.9 |                26.2
+ Torre A    |    2949.9 |   155.8 |        5.3 |                14.2
+ Torre E    |    5636.7 |   154.3 |        2.7 |                14.0
+ Torre C    |    3393.7 |    40.3 |        1.2 |                 3.7
+ Torre B    |    2884.2 |    31.3 |        1.1 |                 2.8
+(6 rows)
+
+  etapa  | torre_a | torre_b | torre_c | torre_d | torre_e | zona_comun | total  
+---------+---------+---------+---------+---------+---------+------------+--------
+ Etapa 1 |   155.8 |    31.3 |         |         |         |      132.9 |  320.0
+ Etapa 2 |         |         |    40.3 |   287.7 |         |       90.0 |  417.9
+ Etapa 3 |         |         |         |         |   154.3 |      207.4 |  361.7
+ Total   |   155.8 |    31.3 |    40.3 |   287.7 |   154.3 |      430.3 | 1099.6
+(4 rows)
+
+     causa_agrupada     | origen_causa | registros | costo_m | pct_costo | pct_acumulado 
+------------------------+--------------+-----------+---------+-----------+---------------
+ Almacenamiento         | Almacén      |       275 |   398.5 |      36.2 |          36.2
+ Control y seguridad    | Almacén      |       295 |   370.3 |      33.7 |          69.9
+ Proceso constructivo   | Obra         |       155 |   138.1 |      12.6 |          82.5
+ Vencimiento / rotación | Almacén      |       120 |   117.2 |      10.7 |          93.1
+ Manipulación en obra   | Obra         |       155 |    75.5 |       6.9 |         100.0
+(5 rows)
+
+ ranking |               nombre_material                |        categoria         | registros_baja | costo_m | pct_costo 
+---------+----------------------------------------------+--------------------------+----------------+---------+-----------
+       1 | Planta eléctrica de emergencia 60kW          | Eléctrico                |             12 |   504.0 |      45.8
+       2 | Mueble de cocina empotrado en aluminio 1.50m | Cocina y Lavadero        |             11 |    96.3 |       8.8
+       3 | Tanque de almacenamiento de agua 10.000L     | Hidrosanitario           |              8 |    65.6 |       6.0
+       4 | Vibrador para concreto 2HP                   | Herramientas y Equipos   |             14 |    27.8 |       2.5
+       5 | Puerta metálica de acceso principal          | Carpintería y Cerrajería |              5 |    27.7 |       2.5
+         | Top 5                                        |                          |             50 |   721.3 |      65.6
+(6 rows)
+
+        proveedor        | entradas_m | mal_estado_m | indice_valor_pct | registros_mal_estado | indice_eventos_pct | devolucion_efectiva_pct | recuperado_pct 
+-------------------------+------------+--------------+------------------+----------------------+--------------------+-------------------------+----------------
+ Construnorte            |    11104.1 |       3913.6 |             35.2 |                  152 |               20.8 |                    21.3 |           70.3
+ Formesan S.A.S.         |     1880.8 |        273.2 |             14.5 |                   46 |               19.7 |                     1.4 |           99.3
+ Ferretería El Ferretero |     2141.3 |        278.5 |             13.0 |                  109 |               15.0 |                    11.4 |           92.5
+ Ferretería Maracaibo    |     3036.7 |        337.0 |             11.1 |                   86 |               16.5 |                     1.9 |           21.0
+ Ferro Estación          |      283.2 |         14.1 |              5.0 |                   40 |               20.6 |                     3.5 |           79.0
+ Geoacopio               |     2485.1 |         78.8 |              3.2 |                   78 |               21.1 |                     1.7 |           61.0
+ Ferretería La Reina     |     1329.6 |         35.2 |              2.7 |                  189 |               18.5 |                     1.5 |           70.4
+ Total                   |    22260.9 |       4930.3 |             22.1 |                  700 |               18.4 |                    12.4 |           69.6
+(8 rows)
+
+        proveedor        | codigo_material |               nombre_material                | registros_entrada | recibido_m | registros_mal_estado | mal_estado_m | indice_valor_pct 
+-------------------------+-----------------+----------------------------------------------+-------------------+------------+----------------------+--------------+------------------
+ Construnorte            | MAT-0056        | Planta eléctrica de emergencia 60kW          |                32 |     6146.5 |                    9 |       3186.2 |             51.8
+ Construnorte            | MAT-0042        | Tanque de almacenamiento de agua 10.000L     |                31 |     1297.8 |                    9 |        365.7 |             28.2
+ Ferretería Maracaibo    | MAT-0056        | Planta eléctrica de emergencia 60kW          |                 1 |       38.9 |                    1 |        260.3 |            668.3
+ Formesan S.A.S.         | MAT-0056        | Planta eléctrica de emergencia 60kW          |                 0 |        0.0 |                    1 |        232.9 |                 
+ Ferretería El Ferretero | MAT-0056        | Planta eléctrica de emergencia 60kW          |                 1 |       42.8 |                    1 |        217.5 |            508.1
+ Construnorte            | MAT-0101        | Vibrador para concreto 2HP                   |                27 |      299.8 |                    9 |        196.8 |             65.7
+ Construnorte            | MAT-0102        | Mezcladora de concreto 1 bulto               |                28 |      617.3 |                    2 |         61.3 |              9.9
+ Ferretería Maracaibo    | MAT-0079        | Mueble de cocina empotrado en aluminio 1.50m |                37 |     1835.2 |                    8 |         53.7 |              2.9
+ Construnorte            | MAT-0043        | Bomba hidroneumática 1HP                     |                19 |      207.7 |                    4 |         40.4 |             19.5
+ Geoacopio               | MAT-0002        | Concreto premezclado 4000 PSI                |                29 |      453.6 |                    9 |         25.6 |              5.6
+(10 rows)
+
+ puesto | anio_mes | etapas  | registros_baja | costo_m 
+--------+----------+---------+----------------+---------
+      1 | 2024-09  | Etapa 3 |             88 |   121.1
+      2 | 2023-05  | Etapa 2 |             45 |   104.6
+      3 | 2024-08  | Etapa 3 |             99 |   100.8
+      4 | 2024-10  | Etapa 3 |             59 |    96.5
+      5 | 2022-04  | Etapa 1 |             24 |    88.5
+(5 rows)
+
+ anio | ene  | feb  | mar  | abr  |  may  | jun  | jul  |  ago  |  sep  | oct  | nov  | dic | total_m 
+------+------+------+------+------+-------+------+------+-------+-------+------+------+-----+---------
+ 2021 |      |      |      |      |       |      | 14.0 | 5.1   | 7.4   | 27.2 | 33.6 | 8.5 |    95.8
+ 2022 | 3.8  | 51.2 | 52.3 | 88.5 | 7.6   | 2.6  | 11.0 | 7.0   | ·     | ·    | ·    | ·   |   224.2
+ 2023 | 10.7 | 8.6  | 18.9 | 5.6  | 104.6 | 14.2 | 15.6 | 61.8  | 57.6  | 52.6 | 18.3 | 6.8 |   375.3
+ 2024 | 14.2 | 28.5 | ·    | ·    | ·     | ·    | 43.2 | 100.8 | 121.1 | 96.5 |      |     |   404.3
+(4 rows)
+
+ proceso_origen | t_2021 | t_2022 | t_2023 | t_2024 | t_total | registros 
+----------------+--------+--------+--------+--------+---------+-----------
+ Baja           |  144.1 |    7.8 |  179.0 |  136.0 |   466.9 |       705
+ Mal estado     |   81.0 |   24.2 |   83.5 |   85.5 |   274.2 |       222
+ Total          |  225.1 |   32.1 |  262.5 |  221.4 |   741.1 |       927
+(3 rows)
+
+               corte               |                valor                 | toneladas | pct  
+-----------------------------------+--------------------------------------+-----------+------
+ Origen de la causa                | Prevenibles (Almacén + Proveedor)    |     531.7 | 71.7
+ Origen de la causa                | Proveedor                            |     274.2 | 37.0
+ Origen de la causa                | Almacén                              |     257.4 | 34.7
+ Origen de la causa                | Obra                                 |     209.5 | 28.3
+ Clase de residuo (Res. 0472/2017) | Aprovechable: pétreos                |     667.7 | 90.1
+ Clase de residuo (Res. 0472/2017) | Gestión diferenciada: RAEE           |      42.2 |  5.7
+ Clase de residuo (Res. 0472/2017) | Aprovechable: no pétreos - metales   |      15.5 |  2.1
+ Clase de residuo (Res. 0472/2017) | Aprovechable: no pétreos - plásticos |       5.8 |  0.8
+ Clase de residuo (Res. 0472/2017) | No aprovechable: otros               |       5.2 |  0.7
+ Clase de residuo (Res. 0472/2017) | Aprovechable: no pétreos - madera    |       3.0 |  0.4
+ Clase de residuo (Res. 0472/2017) | Aprovechable: cobertura vegetal      |       0.7 |  0.1
+ Clase de residuo (Res. 0472/2017) | No aprovechable: peligrosos          |       0.7 |  0.1
+ Clase de residuo (Res. 0472/2017) | Aprovechable: no pétreos - vidrio    |       0.3 |  0.0
+(13 rows)
+
+                       indicador                       | valor 
+-------------------------------------------------------+-------
+ Material-mes del snapshot (114 materiales × 40 meses) | 4560
+ Material-mes con saldo negativo                       | 1319
+ Materiales con al menos un mes en saldo negativo      | 100
+ Materiales con saldo negativo al cierre (2024-10)     | 0
+ Filas marcadas saldo_inicial_no_registrado            | 4560
+(5 rows)
+
+ codigo_material |               nombre_material               | unidad_medida | meses_saldo_negativo | saldo_cierre | stock_minimo | bajo_stock_minimo 
+-----------------+---------------------------------------------+---------------+----------------------+--------------+--------------+-------------------
+ MAT-0015        | Alambre negro No. 18 (kg)                   | kg            |                   36 |       153.00 |           50 | f
+ MAT-0024        | Amarre/tensor para formaleta muro confinado | und           |                   35 |       134.00 |          500 | t
+ MAT-0035        | Codo PVC presión 1/2                        | und           |                   35 |       138.00 |          300 | t
+ MAT-0017        | Bloque de concreto No. 5 perforado          | und           |                   34 |       128.00 |         5000 | t
+ MAT-0040        | Grifería lavamanos monocontrol              | und           |                   34 |       124.00 |           50 | f
+(5 rows)
+
+     proceso     | registros | pct_confianza_alta | cantidad_atipica | motivo_inconsistente | factura_duplicada | factura_no_trazable | etapa_derivada 
+-----------------+-----------+--------------------+------------------+----------------------+-------------------+---------------------+----------------
+ Consumo en obra |     14500 |               93.4 |              960 |                    0 |                 0 |                   0 |              0
+ Recepción       |      3800 |               92.8 |              263 |                    0 |                12 |                   0 |              0
+ Baja            |      1000 |               83.9 |               62 |                  105 |                 0 |                   0 |              0
+ Mal estado      |       700 |                0.3 |               58 |                   96 |                 0 |                 698 |            700
+ Total           |     20000 |               89.5 |             1343 |                  201 |                12 |                 698 |            700
+(5 rows)
+
+     fuente     | llaves | pares_comparados | pares_con_diferencia | suma_abs_diferencia | pares_etl | pares_etl_con_diferencia 
+----------------+--------+------------------+----------------------+---------------------+-----------+--------------------------
+ Kardex_Resumen |    114 |             1140 |                    0 |                0.00 |      1140 |                        0
+ Resumen_Etapas |      4 |               28 |                    0 |                0.00 |        28 |                        0
+ Resumen_Torres |      7 |               35 |                    0 |                0.00 |        35 |                        0
+(3 rows)
+
+          medida           | materiales | kardex_resumen |  constelacion  | suma_abs_diferencia | conforme 
+---------------------------+------------+----------------+----------------+---------------------+----------
+ Alerta_Stock              |        114 |             31 |             31 |                   0 | t
+ Saldo_Actual              |        114 |       21725.00 |       21725.00 |                0.00 | t
+ Total_Bajas               |        114 |        4498.00 |        4498.00 |                0.00 | t
+ Total_Entradas            |        114 |      148899.00 |      148899.00 |                0.00 | t
+ Total_MalEstado           |        114 |        4373.00 |        4373.00 |                0.00 | t
+ Total_Salidas             |        114 |      122676.00 |      122676.00 |                0.00 | t
+ Valor_Bajas               |        114 |  1099574450.00 |  1099574450.00 |                0.00 | t
+ Valor_Entradas            |        114 | 22260943735.00 | 22260943735.00 |                0.00 | t
+ Valor_Inventario_Estimado |        114 |  1994058150.00 |  1994058150.00 |                0.00 | t
+ Valor_Salidas             |        114 | 19235416493.00 | 19235416493.00 |                0.00 | t
+(10 rows)
+
+ torre_zona | resumen_torres |  constelacion  | diferencia | conforme 
+------------+----------------+----------------+------------+----------
+ A          |  3105698169.00 |  3105698169.00 |       0.00 | t
+ B          |  2915459120.00 |  2915459120.00 |       0.00 | t
+ C          |  3433983664.00 |  3433983664.00 |       0.00 | t
+ D          |  3536430058.00 |  3536430058.00 |       0.00 | t
+ E          |  5790967536.00 |  5790967536.00 |       0.00 | t
+ Zona Común |  1552452396.00 |  1552452396.00 |       0.00 | t
+ TOTAL      | 20334990943.00 | 20334990943.00 |       0.00 | t
+(7 rows)
+
+  etapa  | movs_entradas | movs_salidas | movs_bajas | neto_consumido_m | suma_abs_diferencia | conforme 
+---------+---------------+--------------+------------+------------------+---------------------+----------
+ Etapa 1 |          1326 |         5046 |        307 |           6545.2 |                0.00 | t
+ Etapa 2 |          1295 |         4928 |        379 |           7348.8 |                0.00 | t
+ Etapa 3 |          1179 |         4526 |        314 |           6441.0 |                0.00 | t
+ TOTAL   |          3800 |        14500 |       1000 |          20335.0 |                0.00 | t
+(4 rows)
+

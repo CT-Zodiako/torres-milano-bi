@@ -16,6 +16,24 @@
 --   6. Conciliación contra las hojas resumen de la fuente
 --      (Kardex_Resumen, Resumen_Etapas, Resumen_Torres): se recalcula
 --      en SQL y se compara con lo que registró el ETL en stg.control_etl.
+--   7. Vistas del esquema mart (sql/05_vistas_mart.sql): existen,
+--      tienen comentario y devuelven las filas esperadas.
+--   8. KPI de la vista mart.v_kpi_d4 = cifras del documento (D4).
+--   9. Totales de las vistas por pregunta de negocio (PN-01 a PN-05,
+--      objetivo 4, inventario y conciliación) = cifras del documento.
+--
+--  Prueba negativa (comprobar que la suite SÍ detecta un error): dentro
+--  de una transacción que nunca se confirma, borrar una baja y correr
+--  la suite; debe terminar con error y la base queda intacta:
+--      BEGIN;
+--      DELETE FROM dw.fact_baja WHERE id_baja = 'BAJ-00001';
+--      \i sql/99_pruebas.sql   -- ERROR: 18 prueba(s) fallida(s)
+--      ROLLBACK;               -- deshace el DELETE (si psql se cierra
+--                              -- antes, la transacción también se deshace)
+--  Resultado observado: fallan conteos, costo de bajas, KPI de la vista
+--  y la conciliación contra las 3 hojas resumen; tras el ROLLBACK
+--  fact_baja sigue con 1.000 filas. No ejecutar el DELETE fuera de una
+--  transacción.
 -- =====================================================================
 \set ON_ERROR_STOP on
 SET client_min_messages TO warning;
@@ -151,99 +169,12 @@ INSERT INTO prueba (grupo, prueba, esperado, obtenido) VALUES
 
 -- ---------------------------------------------------------------------
 -- 6. CONCILIACIÓN contra las hojas resumen de la fuente
---    Se recalcula en SQL (formato largo: fuente, llave, medida) y se
---    compara con la conciliación que registró el ETL.
+--    La vista mart.v_conciliacion_detalle la recalcula en SQL (formato
+--    largo: fuente, llave, medida) y aquí se compara con la conciliación
+--    que registró el ETL en stg.control_etl.
 -- ---------------------------------------------------------------------
 CREATE TEMP TABLE conciliacion_sql AS
-WITH
-rec AS (SELECT sk_material, sum(cantidad) c, sum(valor_total) v FROM dw.fact_recepcion    GROUP BY 1),
-con AS (SELECT sk_material, sum(cantidad) c, sum(valor_total) v FROM dw.fact_consumo_obra GROUP BY 1),
-baj AS (SELECT sk_material, sum(cantidad) c, sum(valor_total) v FROM dw.fact_baja         GROUP BY 1),
-mal AS (SELECT sk_material, sum(cantidad) c                     FROM dw.fact_mal_estado   GROUP BY 1),
-inv AS (SELECT DISTINCT ON (sk_material) sk_material, saldo_final_cantidad s, valor_saldo_final v, bajo_stock_minimo b
-          FROM dw.fact_inventario_mensual ORDER BY sk_material, sk_fecha DESC),
-dw_kardex AS (
-    SELECT m.codigo_material AS llave, x.medida, x.valor
-      FROM dw.dim_material m
-      LEFT JOIN rec ON rec.sk_material = m.sk_material
-      LEFT JOIN con ON con.sk_material = m.sk_material
-      LEFT JOIN baj ON baj.sk_material = m.sk_material
-      LEFT JOIN mal ON mal.sk_material = m.sk_material
-      LEFT JOIN inv ON inv.sk_material = m.sk_material
-     CROSS JOIN LATERAL (VALUES
-           ('Total_Entradas', coalesce(rec.c, 0)), ('Total_Salidas', coalesce(con.c, 0)),
-           ('Total_Bajas', coalesce(baj.c, 0)),    ('Total_MalEstado', coalesce(mal.c, 0)),
-           ('Saldo_Actual', inv.s),                 ('Valor_Entradas', coalesce(rec.v, 0)),
-           ('Valor_Salidas', coalesce(con.v, 0)),   ('Valor_Bajas', coalesce(baj.v, 0)),
-           ('Valor_Inventario_Estimado', inv.v),    ('Alerta_Stock', inv.b::int::numeric)) x(medida, valor)
-     WHERE m.sk_material > 0),
-src_kardex AS (
-    SELECT k.codigo AS llave, x.medida, x.valor
-      FROM stg.kardex_resumen k
-     CROSS JOIN LATERAL (VALUES
-           ('Total_Entradas', k.total_entradas::numeric), ('Total_Salidas', k.total_salidas::numeric),
-           ('Total_Bajas', k.total_bajas::numeric),       ('Total_MalEstado', k.total_mal_estado::numeric),
-           ('Saldo_Actual', k.saldo_actual::numeric),     ('Valor_Entradas', k.valor_entradas::numeric),
-           ('Valor_Salidas', k.valor_salidas::numeric),   ('Valor_Bajas', k.valor_bajas::numeric),
-           ('Valor_Inventario_Estimado', k.valor_inventario_estimado::numeric),
-           ('Alerta_Stock', (k.alerta_stock <> 'OK')::int::numeric)) x(medida, valor)),
-mov_ubicacion AS (            -- salidas, bajas y entradas con su etapa y torre
-    SELECT 'entrada' AS clase, u.etapa_constructiva, u.torre_zona, f.valor_total
-      FROM dw.fact_recepcion f JOIN dw.dim_ubicacion u USING (sk_ubicacion)
-    UNION ALL
-    SELECT 'salida', u.etapa_constructiva, u.torre_zona, f.valor_total
-      FROM dw.fact_consumo_obra f JOIN dw.dim_ubicacion u USING (sk_ubicacion)
-    UNION ALL
-    SELECT 'baja', u.etapa_constructiva, u.torre_zona, f.valor_total
-      FROM dw.fact_baja f JOIN dw.dim_ubicacion u USING (sk_ubicacion)),
-dw_etapas AS (
-    SELECT coalesce(etapa_constructiva, 'TOTAL') AS llave, x.medida, sum(x.valor) AS valor
-      FROM mov_ubicacion m
-     CROSS JOIN LATERAL (VALUES
-           ('No_Movs_Entradas', CASE WHEN clase = 'entrada' THEN 1 END::numeric),
-           ('Valor_Entradas',   CASE WHEN clase = 'entrada' THEN valor_total END),
-           ('No_Movs_Salidas',  CASE WHEN clase = 'salida'  THEN 1 END::numeric),
-           ('Valor_Salidas',    CASE WHEN clase = 'salida'  THEN valor_total END),
-           ('No_Movs_Bajas',    CASE WHEN clase = 'baja'    THEN 1 END::numeric),
-           ('Valor_Bajas',      CASE WHEN clase = 'baja'    THEN valor_total END),
-           ('Valor_Neto_Consumido', CASE WHEN clase IN ('salida', 'baja') THEN valor_total END)) x(medida, valor)
-     GROUP BY GROUPING SETS ((etapa_constructiva, x.medida), (x.medida))),
-src_etapas AS (
-    SELECT r.etapa AS llave, x.medida, x.valor
-      FROM stg.resumen_etapas r
-     CROSS JOIN LATERAL (VALUES
-           ('No_Movs_Entradas', r.no_movs_entradas::numeric), ('Valor_Entradas', r.valor_entradas::numeric),
-           ('No_Movs_Salidas', r.no_movs_salidas::numeric),   ('Valor_Salidas', r.valor_salidas::numeric),
-           ('No_Movs_Bajas', r.no_movs_bajas::numeric),       ('Valor_Bajas', r.valor_bajas::numeric),
-           ('Valor_Neto_Consumido', r.valor_neto_consumido::numeric)) x(medida, valor)),
-dw_torres AS (
-    SELECT coalesce(torre, 'TOTAL') AS llave, x.medida, sum(x.valor) AS valor
-      FROM (SELECT clase, valor_total,
-                   CASE WHEN torre_zona LIKE 'Torre %' THEN right(torre_zona, 1)
-                        WHEN torre_zona = 'Zona común' THEN 'Zona Común' END AS torre
-              FROM mov_ubicacion WHERE clase IN ('salida', 'baja')) m
-     CROSS JOIN LATERAL (VALUES
-           ('No_Salidas',  CASE WHEN clase = 'salida' THEN 1 END::numeric),
-           ('Valor_Salidas', CASE WHEN clase = 'salida' THEN valor_total END),
-           ('No_Bajas',    CASE WHEN clase = 'baja' THEN 1 END::numeric),
-           ('Valor_Bajas', CASE WHEN clase = 'baja' THEN valor_total END),
-           ('Valor_Total_Consumo', valor_total)) x(medida, valor)
-     GROUP BY GROUPING SETS ((torre, x.medida), (x.medida))),
-src_torres AS (
-    SELECT r.torre_zona AS llave, x.medida, x.valor
-      FROM stg.resumen_torres r
-     CROSS JOIN LATERAL (VALUES
-           ('No_Salidas', r.no_salidas::numeric), ('Valor_Salidas', r.valor_salidas::numeric),
-           ('No_Bajas', r.no_bajas::numeric),     ('Valor_Bajas', r.valor_bajas::numeric),
-           ('Valor_Total_Consumo', r.valor_total_consumo::numeric)) x(medida, valor))
-SELECT 'Kardex_Resumen' AS fuente, llave, medida, s.valor AS esperado, d.valor AS obtenido
-  FROM src_kardex s FULL JOIN dw_kardex d USING (llave, medida)
-UNION ALL
-SELECT 'Resumen_Etapas', llave, medida, s.valor, coalesce(d.valor, 0)
-  FROM src_etapas s FULL JOIN dw_etapas d USING (llave, medida)
-UNION ALL
-SELECT 'Resumen_Torres', llave, medida, s.valor, coalesce(d.valor, 0)
-  FROM src_torres s FULL JOIN dw_torres d USING (llave, medida);
+SELECT fuente, llave, medida, esperado, obtenido FROM mart.v_conciliacion_detalle;
 
 INSERT INTO prueba (grupo, prueba, esperado, obtenido)
 SELECT '6. Conciliación', format('%s: pares (llave, medida) comparados', f.fuente), f.pares,
@@ -262,6 +193,108 @@ UNION ALL
 SELECT '6. Conciliación', format('%s: suma de |diferencias|', f.fuente), 0,
        (SELECT sum(abs(coalesce(c.obtenido, 0) - coalesce(c.esperado, 0))) FROM conciliacion_sql c WHERE c.fuente = f.fuente)
   FROM (VALUES ('Kardex_Resumen'), ('Resumen_Etapas'), ('Resumen_Torres')) f(fuente);
+
+-- ---------------------------------------------------------------------
+-- 7. VISTAS DEL ESQUEMA mart (existen, comentario y filas)
+-- ---------------------------------------------------------------------
+INSERT INTO prueba (grupo, prueba, esperado, obtenido) VALUES
+ ('7. Vistas', 'Vistas en el esquema mart', 14,
+     (SELECT count(*) FROM pg_views WHERE schemaname = 'mart')),
+ ('7. Vistas', 'Vistas de mart sin COMMENT', 0,
+     (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'mart' AND c.relkind = 'v' AND obj_description(c.oid, 'pg_class') IS NULL)),
+ ('7. Vistas', 'v_kpi_d4: 1 fila', 1, (SELECT count(*) FROM mart.v_kpi_d4)),
+ ('7. Vistas', 'v_calidad_proceso: 4 procesos + total', 5, (SELECT count(*) FROM mart.v_calidad_proceso)),
+ ('7. Vistas', 'v_pn01_desperdicio_anual: 4 años', 4, (SELECT count(*) FROM mart.v_pn01_desperdicio_anual)),
+ ('7. Vistas', 'v_pn02_mermas_ubicacion: etapa × torre/zona', 8, (SELECT count(*) FROM mart.v_pn02_mermas_ubicacion)),
+ ('7. Vistas', 'v_pn03_pareto_causas: 7 motivos de baja', 7, (SELECT count(*) FROM mart.v_pn03_pareto_causas)),
+ ('7. Vistas', 'v_pn03_bajas_material: materiales con bajas',
+     (SELECT count(DISTINCT sk_material) FROM dw.fact_baja), (SELECT count(*) FROM mart.v_pn03_bajas_material)),
+ ('7. Vistas', 'v_pn04_calidad_proveedor: 7 proveedores', 7, (SELECT count(*) FROM mart.v_pn04_calidad_proveedor)),
+ ('7. Vistas', 'v_drill_recepcion_mal_estado: pares proveedor × material de entradas o mal estado',
+     (SELECT count(*) FROM (SELECT sk_proveedor, sk_material FROM dw.fact_recepcion
+                            UNION SELECT sk_proveedor, sk_material FROM dw.fact_mal_estado) x),
+     (SELECT count(*) FROM mart.v_drill_recepcion_mal_estado)),
+ ('7. Vistas', 'v_pn05_bajas_mensual: meses 2021-07 a 2024-10', 40, (SELECT count(*) FROM mart.v_pn05_bajas_mensual)),
+ ('7. Vistas', 'v_obj4_residuos_rcd: líneas de residuo agregadas', 927, (SELECT sum(registros) FROM mart.v_obj4_residuos_rcd)),
+ ('7. Vistas', 'v_inventario_mensual: 40 meses', 40, (SELECT count(*) FROM mart.v_inventario_mensual)),
+ ('7. Vistas', 'v_inventario_cierre_material: 114 materiales', 114, (SELECT count(*) FROM mart.v_inventario_cierre_material)),
+ ('7. Vistas', 'v_conciliacion_detalle: 1.140 + 28 + 35 pares', 1203, (SELECT count(*) FROM mart.v_conciliacion_detalle)),
+ ('7. Vistas', 'v_conciliacion_resumen: 3 hojas resumen', 3, (SELECT count(*) FROM mart.v_conciliacion_resumen));
+
+-- ---------------------------------------------------------------------
+-- 8. KPI DE LA VISTA mart.v_kpi_d4 = CIFRAS DEL DOCUMENTO (D4)
+-- ---------------------------------------------------------------------
+INSERT INTO prueba (grupo, prueba, esperado, obtenido)
+SELECT '8. KPI vista', x.kpi, x.esperado, x.obtenido
+  FROM mart.v_kpi_d4 k
+ CROSS JOIN LATERAL (VALUES
+       ('Movimientos totales',             20000,      k.movimientos_totales),
+       ('Líneas de recepción',             3800,       k.lineas_recepcion),
+       ('Líneas de consumo en obra',       14500,      k.lineas_consumo_obra),
+       ('Líneas de baja',                  1000,       k.lineas_baja),
+       ('Líneas de mal estado',            700,        k.lineas_mal_estado),
+       ('Costo Bajas ($)',                 1099574450, k.costo_bajas),
+       ('% Mermas',                        5.7,        k.pct_mermas),
+       ('Valor Mal Estado ($)',            4930346924, k.valor_mal_estado),
+       ('Índice de mal estado (%)',        22.1,       k.indice_mal_estado),
+       ('% Bajas Origen Almacén',          80.6,       k.pct_bajas_origen_almacen),
+       ('Toneladas RCD (t)',               741.1,      k.toneladas_rcd),
+       ('% Confianza Alta',                89.5,       k.pct_confianza_alta),
+       ('Registros con cantidad atípica',  1343,       k.registros_cantidad_atipica),
+       ('Registros con factura no trazable', 698,      k.registros_factura_no_trazable)
+     ) x(kpi, esperado, obtenido);
+
+-- ---------------------------------------------------------------------
+-- 9. TOTALES DE LAS VISTAS POR PREGUNTA DE NEGOCIO (cifras del documento;
+--    los valores en millones se comparan con 1 decimal)
+-- ---------------------------------------------------------------------
+INSERT INTO prueba (grupo, prueba, esperado, obtenido) VALUES
+ ('9. Vistas PN', 'PN-01: costo de bajas de los 4 años ($)', 1099574450,
+     (SELECT sum(costo_bajas) FROM mart.v_pn01_desperdicio_anual)),
+ ('9. Vistas PN', 'PN-01: costo total del desperdicio (M$)', 2596.2,
+     (SELECT round(sum(costo_total_desperdicio) / 1e6, 1) FROM mart.v_pn01_desperdicio_anual)),
+ ('9. Vistas PN', 'PN-01: meses con movimientos (6 + 8 + 12 + 6)', 32,
+     (SELECT sum(meses_con_movimientos) FROM mart.v_pn01_desperdicio_anual)),
+ ('9. Vistas PN', 'PN-01: promedio mensual de bajas 2024 (M$)', 67.4,
+     (SELECT round(promedio_mensual_bajas / 1e6, 1) FROM mart.v_pn01_desperdicio_anual WHERE anio = 2024)),
+ ('9. Vistas PN', 'PN-02: costo de bajas por ubicación = costo total ($)', 1099574450,
+     (SELECT sum(costo_bajas) FROM mart.v_pn02_mermas_ubicacion)),
+ ('9. Vistas PN', 'PN-02: valor de salidas por ubicación = valor total ($)',
+     (SELECT sum(valor_total) FROM dw.fact_consumo_obra), (SELECT sum(valor_salidas) FROM mart.v_pn02_mermas_ubicacion)),
+ ('9. Vistas PN', 'PN-02: % mermas de la Zona común (3 etapas)', 38.4,
+     (SELECT round(100 * sum(costo_bajas) / sum(valor_salidas), 1) FROM mart.v_pn02_mermas_ubicacion
+       WHERE torre_zona = 'Zona común')),
+ ('9. Vistas PN', 'PN-03: % acumulado del último motivo del Pareto', 100,
+     (SELECT round(max(pct_acumulado), 1) FROM mart.v_pn03_pareto_causas)),
+ ('9. Vistas PN', 'PN-03: top 5 materiales por costo de bajas (M$; exacto 721,32)', 721.3,
+     (SELECT round(sum(costo_bajas) / 1e6, 1) FROM mart.v_pn03_bajas_material WHERE ranking <= 5)),
+ ('9. Vistas PN', 'PN-04: valor mal estado de los 7 proveedores ($)', 4930346924,
+     (SELECT sum(valor_mal_estado) FROM mart.v_pn04_calidad_proveedor)),
+ ('9. Vistas PN', 'PN-04: índice de mal estado por valor de Construnorte (%)', 35.2,
+     (SELECT round(indice_mal_estado_valor, 1) FROM mart.v_pn04_calidad_proveedor WHERE proveedor = 'Construnorte')),
+ ('9. Vistas PN', 'PN-04: devolución efectiva del total (%)', 12.4,
+     (SELECT round(100 * sum(valor_devuelto_repuesto) / sum(valor_entradas), 1) FROM mart.v_pn04_calidad_proveedor)),
+ ('9. Vistas PN', 'Drill-across recepción × mal estado: valor recibido ($)',
+     (SELECT sum(valor_total) FROM dw.fact_recepcion), (SELECT sum(valor_recibido) FROM mart.v_drill_recepcion_mal_estado)),
+ ('9. Vistas PN', 'Drill-across recepción × mal estado: valor mal estado ($)', 4930346924,
+     (SELECT sum(valor_mal_estado) FROM mart.v_drill_recepcion_mal_estado)),
+ ('9. Vistas PN', 'PN-05: costo mensual de bajas = costo total ($)', 1099574450,
+     (SELECT sum(costo_bajas) FROM mart.v_pn05_bajas_mensual)),
+ ('9. Vistas PN', 'PN-05: mes pico 2024-09 (M$)', 121.1,
+     (SELECT round(costo_bajas / 1e6, 1) FROM mart.v_pn05_bajas_mensual WHERE ranking_costo = 1 AND anio_mes = '2024-09')),
+ ('9. Vistas PN', 'Objetivo 4: toneladas RCD de bajas (t)', 466.9,
+     (SELECT round(sum(toneladas), 1) FROM mart.v_obj4_residuos_rcd WHERE proceso_origen = 'Baja')),
+ ('9. Vistas PN', 'Objetivo 4: toneladas RCD de mal estado no recuperado (t)', 274.2,
+     (SELECT round(sum(toneladas), 1) FROM mart.v_obj4_residuos_rcd WHERE proceso_origen = 'Mal estado')),
+ ('9. Vistas PN', 'Inventario: material-mes con saldo negativo', 1319,
+     (SELECT sum(materiales_saldo_negativo) FROM mart.v_inventario_mensual)),
+ ('9. Vistas PN', 'Inventario: materiales con algún mes en saldo negativo', 100,
+     (SELECT count(*) FROM mart.v_inventario_cierre_material WHERE meses_saldo_negativo > 0)),
+ ('9. Vistas PN', 'Conciliación: pares con diferencia en las 3 hojas', 0,
+     (SELECT sum(pares_con_diferencia) FROM mart.v_conciliacion_resumen)),
+ ('9. Vistas PN', 'Conciliación: suma de |diferencias| en las 3 hojas', 0,
+     (SELECT sum(suma_abs_diferencia) FROM mart.v_conciliacion_resumen));
 
 -- ---------------------------------------------------------------------
 -- RESULTADOS

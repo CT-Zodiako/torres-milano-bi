@@ -23,7 +23,10 @@
 --  (-1) = miembro «No aplica» en las líneas que vienen de bajas;
 --  acción = dim_accion_mal_estado; estado = dim_estado_recepcion.
 --  La carga la hace el cuaderno 02_ETL_Torres_Milano.ipynb; las pruebas
---  de aceptación están en sql/99_pruebas.sql.
+--  de aceptación están en sql/99_pruebas.sql. Las vistas de consumo
+--  (esquema mart, 05) no guardan datos: se pueden crear antes o después
+--  de la carga. Las consultas que responden PN-01 a PN-05 están en
+--  sql/06_consultas_analiticas.sql (no forman parte del DDL).
 -- =====================================================================
 \set ON_ERROR_STOP on
 
@@ -31,3 +34,4 @@
 \ir sql/02_dimensiones.sql
 \ir sql/03_hechos.sql
 \ir sql/04_staging_control.sql
+\ir sql/05_vistas_mart.sql
